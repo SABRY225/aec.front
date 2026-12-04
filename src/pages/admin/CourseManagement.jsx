@@ -4,6 +4,7 @@ import { useLanguage } from '../../hooks/useLanguage';
 import api, { categoryService, subcategoryService } from '../../services/new-api';
 import { toast } from 'react-toastify';
 import AdminCourseCard from '../../components/admin/AdminCourseCard';
+import CloneCourseModal from '../../components/shared/CloneCourseModal';
 import { 
     BookOpen, 
     CheckCircle2, 
@@ -58,6 +59,9 @@ const CourseManagement = () => {
     // Bulk approval state
     const [isBulkApproving, setIsBulkApproving] = useState(false);
     const [showBulkApproveModal, setShowBulkApproveModal] = useState(false);
+
+    // Clone course state
+    const [cloningCourse, setCloningCourse] = useState(null);
 
     // Fetch all categories & subcategories from the system
     useEffect(() => {
@@ -928,6 +932,7 @@ const CourseManagement = () => {
                                     onStatusChange={handleStatusChange}
                                     onDelete={handleDelete}
                                     onToggleFeatured={handleToggleFeatured}
+                                    onClone={(c) => setCloningCourse(c)}
                                 />
                             ))}
                         </div>
@@ -1092,6 +1097,14 @@ const CourseManagement = () => {
                     </div>
                 </div>
             )}
+            {/* Clone Course Modal */}
+            <CloneCourseModal
+                isOpen={!!cloningCourse}
+                onClose={() => setCloningCourse(null)}
+                course={cloningCourse}
+                onSuccess={() => fetchCourses(true)}
+                userRole="admin"
+            />
         </div>
     );
 };

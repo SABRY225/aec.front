@@ -23,8 +23,125 @@ import {
     Eye,
     Video,
     Upload,
-    Award
+    Award,
+    FolderUp,
+    FileSpreadsheet,
+    FileArchive,
+    FileImage,
+    File,
+    Download,
+    ExternalLink
 } from 'lucide-react';
+
+// Helper to determine icon, color, and label based on file type / extension
+const getLectureFileMeta = (type, name = '') => {
+    let effectiveType = type;
+    if (!effectiveType || effectiveType === 'unknown' || effectiveType === 'document') {
+        const ext = (name.split('.').pop() || '').toLowerCase();
+        if (['pdf'].includes(ext)) effectiveType = 'pdf';
+        else if (['doc', 'docx'].includes(ext)) effectiveType = 'document';
+        else if (['ppt', 'pptx'].includes(ext)) effectiveType = 'presentation';
+        else if (['xls', 'xlsx', 'csv'].includes(ext)) effectiveType = 'spreadsheet';
+        else if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) effectiveType = 'archive';
+        else if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) effectiveType = 'image';
+        else if (['mp4', 'avi', 'mov', 'webm'].includes(ext)) effectiveType = 'video';
+    }
+
+    switch (effectiveType) {
+        case 'pdf':
+            return {
+                icon: FileText,
+                bg: 'bg-red-50 dark:bg-red-950/40',
+                text: 'text-red-600 dark:text-red-400',
+                border: 'border-red-200 dark:border-red-900/50',
+                label: 'PDF'
+            };
+        case 'document':
+            return {
+                icon: FileText,
+                bg: 'bg-blue-50 dark:bg-blue-950/40',
+                text: 'text-blue-600 dark:text-blue-400',
+                border: 'border-blue-200 dark:border-blue-900/50',
+                label: 'Word / Doc'
+            };
+        case 'presentation':
+            return {
+                icon: FileSpreadsheet,
+                bg: 'bg-amber-50 dark:bg-amber-950/40',
+                text: 'text-amber-600 dark:text-amber-400',
+                border: 'border-amber-200 dark:border-amber-900/50',
+                label: 'PowerPoint'
+            };
+        case 'spreadsheet':
+            return {
+                icon: FileSpreadsheet,
+                bg: 'bg-emerald-50 dark:bg-emerald-950/40',
+                text: 'text-emerald-600 dark:text-emerald-400',
+                border: 'border-emerald-200 dark:border-emerald-900/50',
+                label: 'Excel'
+            };
+        case 'archive':
+            return {
+                icon: FileArchive,
+                bg: 'bg-purple-50 dark:bg-purple-950/40',
+                text: 'text-purple-600 dark:text-purple-400',
+                border: 'border-purple-200 dark:border-purple-900/50',
+                label: 'ZIP / Archive'
+            };
+        case 'image':
+            return {
+                icon: FileImage,
+                bg: 'bg-teal-50 dark:bg-teal-950/40',
+                text: 'text-teal-600 dark:text-teal-400',
+                border: 'border-teal-200 dark:border-teal-900/50',
+                label: 'Image'
+            };
+        default:
+            return {
+                icon: File,
+                bg: 'bg-slate-100 dark:bg-slate-800',
+                text: 'text-slate-600 dark:text-slate-400',
+                border: 'border-slate-200 dark:border-slate-700',
+                label: 'Document'
+            };
+    }
+};
+
+const formatLectureFileSize = (bytes) => {
+    if (!bytes || bytes === 0) return '';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
+
+const normalizeLectureFiles = (files) => {
+    if (!files) return [];
+    if (!Array.isArray(files)) {
+        if (typeof files === 'string' && files.trim()) {
+            return [{ url: files.trim(), name: files.split('/').pop() || 'File', type: 'document', size: 0 }];
+        }
+        if (typeof files === 'object' && files.url) {
+            return [{ ...files, name: files.name || files.url.split('/').pop() || 'File', size: files.size || 0 }];
+        }
+        return [];
+    }
+    return files.map((file, idx) => {
+        if (typeof file === 'string') {
+            return { url: file.trim(), name: file.split('/').pop() || `File ${idx + 1}`, type: 'document', size: 0 };
+        }
+        if (typeof file === 'object' && file) {
+            return {
+                ...file,
+                name: file.name || (file.url ? file.url.split('/').pop() : `File ${idx + 1}`),
+                url: file.url || '',
+                type: file.type || 'document',
+                size: file.size || 0
+            };
+        }
+        return null;
+    }).filter(f => f && f.url);
+};
 
 const CurriculumStep = ({ courseData, handleChange, onNext }) => {
     const { t } = useTranslation();
@@ -44,6 +161,26 @@ const CurriculumStep = ({ courseData, handleChange, onNext }) => {
         lectures: '',
         assignments: ''
     });
+
+    // File name inline editing state
+    const [editingFileState, setEditingFileState] = useState({
+        sectionIndex: null,
+        lectureIndex: null,
+        fileIndex: null,
+        name: ''
+    });
+
+    const saveEditedFileName = (sectionIndex, lectureIndex, fileIndex) => {
+        const lecture = courseData.sections[sectionIndex]?.lectures[lectureIndex];
+        if (!lecture) return;
+        const currentFiles = normalizeLectureFiles(lecture.files);
+        if (currentFiles[fileIndex] && editingFileState.name.trim()) {
+            currentFiles[fileIndex].name = editingFileState.name.trim();
+            handleLectureChange(sectionIndex, lectureIndex, 'files', currentFiles);
+            toast.success(t('common.savedSuccessfully', 'تم تحديث اسم الملف'));
+        }
+        setEditingFileState({ sectionIndex: null, lectureIndex: null, fileIndex: null, name: '' });
+    };
 
     // Handle section changes
     const handleSectionChange = (index, field, value) => {
@@ -323,7 +460,7 @@ const CurriculumStep = ({ courseData, handleChange, onNext }) => {
         }
         
         const currentLecture = courseData.sections[sectionIndex].lectures[lectureIndex];
-        const existingFiles = currentLecture.files || [];
+        const existingFiles = normalizeLectureFiles(currentLecture.files);
         
         let url = directUrl;
         if (!url && result) {
@@ -343,7 +480,7 @@ const CurriculumStep = ({ courseData, handleChange, onNext }) => {
         }
         
         if (url && typeof url === 'string' && url.trim() !== '') {
-            const fileExtension = file.name.split('.').pop().toLowerCase();
+            const fileExtension = (file.name.split('.').pop() || '').toLowerCase();
             let fileType = 'document';
             
             if (['pdf'].includes(fileExtension)) {
@@ -352,14 +489,20 @@ const CurriculumStep = ({ courseData, handleChange, onNext }) => {
                 fileType = 'document';
             } else if (['ppt', 'pptx'].includes(fileExtension)) {
                 fileType = 'presentation';
-            } else if (['zip', 'rar'].includes(fileExtension)) {
+            } else if (['xls', 'xlsx', 'csv'].includes(fileExtension)) {
+                fileType = 'spreadsheet';
+            } else if (['zip', 'rar', '7z', 'tar', 'gz'].includes(fileExtension)) {
                 fileType = 'archive';
+            } else if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(fileExtension)) {
+                fileType = 'image';
             }
             
             const newFile = {
                 url: url.trim(),
                 name: file.name,
-                type: fileType
+                type: fileType,
+                size: file.size || 0,
+                uploadedAt: new Date().toISOString()
             };
             
             const allFiles = [...existingFiles, newFile];
@@ -550,6 +693,7 @@ const CurriculumStep = ({ courseData, handleChange, onNext }) => {
     // Render lecture editor
     const renderLectureEditor = (sectionIndex, lectureIndex) => {
         const lecture = courseData.sections[sectionIndex].lectures[lectureIndex];
+        const normalizedLectureFiles = normalizeLectureFiles(lecture.files);
         return (
             <div className="bg-white dark:bg-slate-800/90 border border-blue-200 dark:border-blue-900/50 rounded-3xl p-6 sm:p-7 shadow-xl space-y-6">
                 <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700/80">
@@ -605,25 +749,63 @@ const CurriculumStep = ({ courseData, handleChange, onNext }) => {
                         ></textarea>
                     </div>
                     
-                    {/* Video Upload */}
-                    <div className="p-4 bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-2xl">
-                        <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
-                            {t('instructor.courseCreation.videoLabel', 'ملف الفيديو')} <span className="text-red-500">*</span>
-                        </label>
-                        <FileUpload
-                            accept="video/*"
-                            maxSize={500 * 1024 * 1024}
-                            folder="courses/videos"
-                            onUploadSuccess={handleVideoUploadComplete(sectionIndex, lectureIndex)}
-                            onUploadError={handleVideoUploadError}
-                            label={t('instructor.courseCreation.uploadVideo', 'رفع فيديو المحاضرة (حتى 500MB)')}
-                            helperText={t('instructor.courseCreation.videoHelper', 'صيغ الفيديو المدعومة: MP4, WebM, MOV')}
-                            showPreview={true}
-                            previewType="video"
-                            value={lecture.video ? lecture.video.url : null}
-                        />
+                    {/* Video Upload Box */}
+                    <div className="p-5 bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                                    <Video className="w-4 h-4" />
+                                </div>
+                                <div>
+                                    <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
+                                        {t('instructor.courseCreation.videoLabel', 'فيديو المحاضرة')}
+                                    </label>
+                                    <span className="text-[11px] text-slate-400">
+                                        {t('instructor.courseCreation.videoHelper', 'صيغ الفيديو المدعومة: MP4, WebM, MOV (حتى 500MB)')}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                {lecture.video?.url ? (
+                                    <>
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 rounded-lg text-xs font-bold">
+                                            <CheckCircle2 className="w-3.5 h-3.5" />
+                                            {t('common.uploaded', 'تم الرفع')}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleLectureChange(sectionIndex, lectureIndex, 'video', { url: '', duration: 0 })}
+                                            className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors"
+                                            title={t('common.delete', 'حذف الفيديو')}
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                        </button>
+                                    </>
+                                ) : (
+                                    <span className="text-xs text-slate-400 font-medium">
+                                        {t('instructor.courseCreation.optionalIfFiles', 'اختياري إذا كانت المحاضرة ملفات')}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="bg-white dark:bg-slate-800/80 rounded-xl p-3 border border-slate-200/70 dark:border-slate-700">
+                            <FileUpload
+                                accept="video/*"
+                                maxSize={500 * 1024 * 1024}
+                                folder="courses/videos"
+                                onUploadSuccess={handleVideoUploadComplete(sectionIndex, lectureIndex)}
+                                onUploadError={handleVideoUploadError}
+                                label={t('instructor.courseCreation.uploadVideo', 'رفع فيديو المحاضرة (حتى 500MB)')}
+                                helperText={t('instructor.courseCreation.videoHelper', 'صيغ الفيديو المدعومة: MP4, WebM, MOV')}
+                                showPreview={true}
+                                previewType="video"
+                                value={lecture.video ? lecture.video.url : null}
+                            />
+                        </div>
                     </div>
-                    
+
                     {/* Preview Toggle */}
                     <div className="flex items-center gap-3 p-4 bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-2xl cursor-pointer"
                          onClick={() => handleLectureChange(sectionIndex, lectureIndex, 'preview', !lecture.preview)}>
@@ -639,48 +821,180 @@ const CurriculumStep = ({ courseData, handleChange, onNext }) => {
                             <span>{t('instructor.courseCreation.freePreview', 'معاينة مجانية (يمكن للطالب مشاهدتها دون شراء)')}</span>
                         </label>
                     </div>
-                    
-                    {/* Attachments/Resources */}
-                    <div className="p-4 bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
-                        <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
-                            {t('instructor.courseCreation.attachmentsResources', 'المرفقات وملفات المحاضرة')}
-                        </label>
-                        <FileUpload
-                            accept=".pdf,.doc,.docx,.ppt,.pptx,.zip"
-                            maxSize={50 * 1024 * 1024}
-                            folder="courses/attachments"
-                            onUploadSuccess={handleAttachmentUploadComplete(sectionIndex, lectureIndex)}
-                            onUploadError={handleAttachmentUploadError}
-                            label={t('instructor.courseCreation.uploadAttachments', 'إرفاق ملفات مساعدة (PDF, Word, PPT, ZIP)')}
-                            helperText={t('instructor.courseCreation.attachmentsHelper', 'يمكنك رفع عدة ملفات للطلاب')}
-                            multiple={true}
-                        />
-                        
-                        {/* Display attached files */}
-                        {lecture.files && lecture.files.length > 0 && (
-                            <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2">
-                                <h4 className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                                    {t('instructor.courseCreation.attachedFiles', 'الملفات المرفقة حالياً')} ({lecture.files.length}):
-                                </h4>
-                                <div className="space-y-2">
-                                    {lecture.files.map((file, fileIndex) => (
-                                        <div key={fileIndex} className="flex items-center justify-between p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
-                                            <div className="flex items-center gap-2.5 truncate">
-                                                <Paperclip className="w-4 h-4 text-blue-500 shrink-0" />
-                                                <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">{file.name}</span>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    const updatedFiles = lecture.files.filter((_, i) => i !== fileIndex);
-                                                    handleLectureChange(sectionIndex, lectureIndex, 'files', updatedFiles);
-                                                }}
-                                                className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+
+                    {/* Attachments & Files Upload Box - Symmetrical to Video System */}
+                    <div className="p-5 bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-4">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                                    <FolderUp className="w-4 h-4" />
+                                </div>
+                                <div>
+                                    <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
+                                        {t('instructor.courseCreation.attachmentsResources', 'ملفات ومستندات المحاضرة')}
+                                    </label>
+                                    <span className="text-[11px] text-slate-400">
+                                        PDF, Word, Excel, PowerPoint, ZIP, صور (حتى 100MB لكل ملف)
+                                    </span>
+                                </div>
+                            </div>
+
+                            {normalizedLectureFiles.length > 0 ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 rounded-lg text-xs font-bold">
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    {normalizedLectureFiles.length} {normalizedLectureFiles.length === 1 ? 'ملف مرفق' : 'ملفات مرفقة'}
+                                </span>
+                            ) : (
+                                <span className="text-xs text-slate-400 font-medium">
+                                    {t('instructor.courseCreation.optionalAttachments', 'اختياري أو كمحتوى أساسي')}
+                                </span>
+                            )}
+                        </div>
+
+                        {/* File Upload Drop Area */}
+                        <div className="bg-white dark:bg-slate-800/80 rounded-xl p-3 border border-slate-200/70 dark:border-slate-700">
+                            <FileUpload
+                                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.rar,.7z,.jpg,.jpeg,.png,.gif,.webp"
+                                maxSize={100 * 1024 * 1024}
+                                folder="courses/attachments"
+                                onUploadSuccess={handleAttachmentUploadComplete(sectionIndex, lectureIndex)}
+                                onUploadError={handleAttachmentUploadError}
+                                label={t('instructor.courseCreation.uploadAttachments', 'اسحب وأفلت الملفات هنا، أو اضغط للتصفح')}
+                                helperText={t('instructor.courseCreation.attachmentsHelper', 'يمكنك رفع عدة ملفات للطلاب (PDF, مستندات, عروض تقديمية)')}
+                                multiple={true}
+                            />
+                        </div>
+
+                        {/* Display Attached Files with Rich Video-Like Cards */}
+                        {normalizedLectureFiles.length > 0 && (
+                            <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+                                <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    <span>{t('instructor.courseCreation.attachedFiles', 'الملفات المرفقة حالياً')} ({normalizedLectureFiles.length}):</span>
+                                    <span className="text-slate-400 text-[11px]">يمكنك المعاينة وتعديل التسمية أو التحميل</span>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {normalizedLectureFiles.map((file, fileIndex) => {
+                                        const meta = getLectureFileMeta(file.type, file.name);
+                                        const IconComponent = meta.icon;
+                                        const isEditingThis = editingFileState.sectionIndex === sectionIndex &&
+                                                              editingFileState.lectureIndex === lectureIndex &&
+                                                              editingFileState.fileIndex === fileIndex;
+
+                                        return (
+                                            <div
+                                                key={fileIndex}
+                                                className="flex flex-col justify-between p-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xs hover:border-blue-400 dark:hover:border-blue-600 transition-all duration-200 group"
                                             >
-                                                <Trash2 className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                    ))}
+                                                <div className="flex items-start gap-3 min-w-0">
+                                                    <div className={`w-10 h-10 rounded-xl ${meta.bg} ${meta.text} flex items-center justify-center shrink-0 border ${meta.border} shadow-xs`}>
+                                                        <IconComponent className="w-5 h-5" />
+                                                    </div>
+
+                                                    <div className="min-w-0 flex-1">
+                                                        {isEditingThis ? (
+                                                            <div className="flex items-center gap-1.5 my-0.5">
+                                                                <input
+                                                                    type="text"
+                                                                    value={editingFileState.name}
+                                                                    onChange={(e) => setEditingFileState(prev => ({ ...prev, name: e.target.value }))}
+                                                                    onKeyDown={(e) => {
+                                                                        if (e.key === 'Enter') saveEditedFileName(sectionIndex, lectureIndex, fileIndex);
+                                                                        if (e.key === 'Escape') setEditingFileState({ sectionIndex: null, lectureIndex: null, fileIndex: null, name: '' });
+                                                                    }}
+                                                                    className="w-full px-2 py-1 text-xs border border-blue-400 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+                                                                    autoFocus
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => saveEditedFileName(sectionIndex, lectureIndex, fileIndex)}
+                                                                    className="p-1 text-emerald-600 hover:bg-emerald-50 rounded"
+                                                                    title={t('common.save', 'حفظ')}
+                                                                >
+                                                                    <Check className="w-3.5 h-3.5" />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setEditingFileState({ sectionIndex: null, lectureIndex: null, fileIndex: null, name: '' })}
+                                                                    className="p-1 text-slate-400 hover:bg-slate-100 rounded"
+                                                                    title={t('common.cancel', 'إلغاء')}
+                                                                >
+                                                                    <X className="w-3.5 h-3.5" />
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate group-hover:text-blue-600 transition-colors">
+                                                                {file.name}
+                                                            </p>
+                                                        )}
+
+                                                        <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-1">
+                                                            <span className="font-semibold text-slate-500 dark:text-slate-400">{meta.label}</span>
+                                                            {file.size > 0 && (
+                                                                <>
+                                                                    <span>•</span>
+                                                                    <span>{formatLectureFileSize(file.size)}</span>
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center justify-end gap-1.5 pt-2.5 mt-2 border-t border-slate-100 dark:border-slate-700/60">
+                                                    <a
+                                                        href={file.url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors"
+                                                        title={t('instructor.courseCreation.previewDownload', 'معاينة / فتح')}
+                                                    >
+                                                        <ExternalLink className="w-3.5 h-3.5" />
+                                                        <span>{t('common.preview', 'معاينة')}</span>
+                                                    </a>
+
+                                                    <a
+                                                        href={file.url}
+                                                        download={file.name || 'attachment'}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-lg transition-colors"
+                                                        title={t('common.download', 'تحميل')}
+                                                    >
+                                                        <Download className="w-3.5 h-3.5" />
+                                                        <span>{t('common.download', 'تحميل')}</span>
+                                                    </a>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setEditingFileState({
+                                                            sectionIndex,
+                                                            lectureIndex,
+                                                            fileIndex,
+                                                            name: file.name
+                                                        })}
+                                                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:text-amber-600 dark:text-slate-300 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-lg transition-colors"
+                                                        title={t('common.rename', 'تعديل الاسم')}
+                                                    >
+                                                        <Edit3 className="w-3.5 h-3.5" />
+                                                        <span>{t('common.rename', 'تسمية')}</span>
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const updatedFiles = normalizedLectureFiles.filter((_, i) => i !== fileIndex);
+                                                            handleLectureChange(sectionIndex, lectureIndex, 'files', updatedFiles);
+                                                            toast.info(t('instructor.courseCreation.fileRemoved', 'تم حذف الملف'));
+                                                        }}
+                                                        className="p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors"
+                                                        title={t('common.delete', 'حذف')}
+                                                    >
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}
@@ -1154,14 +1468,26 @@ const CurriculumStep = ({ courseData, handleChange, onNext }) => {
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                            <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                                                                {lecture.video?.url ? (
-                                                                    <span className="text-emerald-600 dark:text-emerald-400 font-medium">✓ تم رفع الفيديو</span>
-                                                                ) : (
-                                                                    <span className="text-amber-500 font-medium">⚠ بانتظار رفع الفيديو</span>
+                                                            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                                                                {lecture.video?.url && (
+                                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 font-bold rounded-md border border-emerald-200/50">
+                                                                        <CheckCircle2 className="w-3 h-3" />
+                                                                        <span>{t('instructor.courseCreation.videoUploadedBadge', 'فيديو مرفوع')}</span>
+                                                                    </span>
                                                                 )}
-                                                                {lecture.files?.length > 0 && (
-                                                                    <span>• {lecture.files.length} مرفقات</span>
+                                                                {lecture.files && (Array.isArray(lecture.files) ? lecture.files.length > 0 : Boolean(lecture.files)) && (
+                                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 font-bold rounded-md border border-blue-200/50">
+                                                                        <Paperclip className="w-3 h-3" />
+                                                                        <span>
+                                                                            {Array.isArray(lecture.files) ? lecture.files.length : 1} {t('instructor.courseCreation.filesAttachedBadge', 'ملفات مرفقة')}
+                                                                        </span>
+                                                                    </span>
+                                                                )}
+                                                                {!lecture.video?.url && (!lecture.files || (Array.isArray(lecture.files) && lecture.files.length === 0)) && (
+                                                                    <span className="text-amber-500 font-medium flex items-center gap-1">
+                                                                        <AlertCircle className="w-3 h-3" />
+                                                                        <span>{t('instructor.courseCreation.awaitingContent', 'بانتظار إضافة المحتوى (فيديو أو ملفات)')}</span>
+                                                                    </span>
                                                                 )}
                                                             </div>
                                                         </div>

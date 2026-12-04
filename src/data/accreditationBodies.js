@@ -9,7 +9,7 @@ export const ACCREDITATION_BODIES = [
         code: 'TVTC',
         nameAr: 'المؤسسة العامة للتدريب التقني والمهني',
         nameEn: 'Technical and Vocational Training Corporation (TVTC)',
-        logo: '/accreditations/tvtc.svg',
+        logo: '/accreditations/tvtc.png',
         licenseNoticeAr: 'مرخصة من المؤسسة العامة للتدريب التقني والمهني • رقم الاعتماد: 212001000344',
         licenseNoticeEn: 'Licensed by TVTC – License No. 212001000344',
         licenseNo: '212001000344',
@@ -22,7 +22,7 @@ export const ACCREDITATION_BODIES = [
         code: 'ABT',
         nameAr: 'البورد الأمريكي للتدريب والتعليم',
         nameEn: 'American Board of Training',
-        logo: '/accreditations/american-board.svg',
+        logo: '/accreditations/american-board.png',
         country: 'الولايات المتحدة الأمريكية',
         isDefault: true,
         order: 2
@@ -32,7 +32,7 @@ export const ACCREDITATION_BODIES = [
         code: 'BB',
         nameAr: 'البورد البريطاني للتدريب',
         nameEn: 'British Board',
-        logo: '/accreditations/british-board.svg',
+        logo: '/accreditations/british-board.png',
         country: 'المملكة المتحدة',
         isDefault: true,
         order: 3
@@ -42,7 +42,7 @@ export const ACCREDITATION_BODIES = [
         code: 'AU-CE',
         nameAr: 'جامعة التعليم المستمر الأمريكية',
         nameEn: 'American University - Continuing Education',
-        logo: '/accreditations/american-university.svg',
+        logo: '/accreditations/american-university.png',
         country: 'الولايات المتحدة الأمريكية',
         isDefault: true,
         order: 4
@@ -52,7 +52,7 @@ export const ACCREDITATION_BODIES = [
         code: 'IAO',
         nameAr: 'المنظمة الدولية للاعتماد (IAO)',
         nameEn: 'International Accreditation Organization (IAO)',
-        logo: '/accreditations/iao.svg',
+        logo: '/accreditations/iao.png',
         country: 'دولي',
         isDefault: true,
         order: 5
@@ -62,7 +62,7 @@ export const ACCREDITATION_BODIES = [
         code: 'CB-CPD',
         nameAr: 'البورد المعتمد للتطوير المهني المستمر (CPD)',
         nameEn: 'Certified Board / CPD',
-        logo: '/accreditations/certified-board.svg',
+        logo: '/accreditations/certified-board.png',
         country: 'دولي',
         isDefault: true,
         order: 6

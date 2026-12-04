@@ -49,6 +49,7 @@ import {
     Award
 } from 'lucide-react';
 import { adminService } from '../../services/new-api';
+import CloneCourseModal from '../../components/shared/CloneCourseModal';
 import RichTextDisplay from '../../components/RichTextDisplay/RichTextDisplay';
 import ManualEnrollmentModal from '../../components/admin/ManualEnrollmentModal';
 
@@ -63,6 +64,7 @@ const CourseDetail = () => {
     const [actionLoading, setActionLoading] = useState(false);
     const [error, setError] = useState('');
     const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
+    const [isCloneModalOpen, setIsCloneModalOpen] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [activeTab, setActiveTab] = useState('overview');
     const [imgError, setImgError] = useState(false);
@@ -550,6 +552,17 @@ const CourseDetail = () => {
                                 <Eye className="w-4 h-4 text-slate-500" />
                                 <span className="hidden md:inline">{isRTL ? 'معاينة' : 'Preview'}</span>
                             </a>
+
+                            {/* Clone Course Button */}
+                            <button
+                                type="button"
+                                onClick={() => setIsCloneModalOpen(true)}
+                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs sm:text-sm font-semibold transition cursor-pointer shadow-xs"
+                                title={isRTL ? 'استنساخ الدورة بالكامل' : 'Clone Course'}
+                            >
+                                <Copy className="w-4 h-4" />
+                                <span className="hidden md:inline">{isRTL ? 'استنساخ' : 'Clone'}</span>
+                            </button>
 
                             {/* Edit Course Button */}
                             <Link
@@ -1908,6 +1921,18 @@ const CourseDetail = () => {
                     </div>
                 )}
             </AnimatePresence>
+            {/* Clone Course Modal */}
+            <CloneCourseModal
+                isOpen={isCloneModalOpen}
+                onClose={() => setIsCloneModalOpen(false)}
+                course={course}
+                onSuccess={(newCourse) => {
+                    if (newCourse && (newCourse._id || newCourse.id)) {
+                        navigate(`/admin/courses/${newCourse._id || newCourse.id}`);
+                    }
+                }}
+                userRole="admin"
+            />
         </div>
     );
 };

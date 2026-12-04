@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { adminService } from '../../services/new-api';
 import { useLanguage } from '../../hooks/useLanguage';
-import { Wifi, WifiOff, Search, RefreshCw, ChevronLeft, ChevronRight, FileText, CheckCircle, Clock } from 'lucide-react';
+import { Wifi, WifiOff, Search, RefreshCw, ChevronLeft, ChevronRight, FileText, CheckCircle, Clock, FileSpreadsheet } from 'lucide-react';
+import ExportExcelModal from '../../components/admin/ExportExcelModal';
+import { exportToCsvFile, formatExcelPhone, formatExcelDate } from '../../utils/excelExportHelper';
 import LoadingNew from '../../components/shared/LoadingNew/LoadingNew';
 
 const COMM_STATUSES = [
@@ -28,6 +30,117 @@ const ManagedEnrollments = () => {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const [savingId, setSavingId] = useState(null);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportExcel = async ({ period, startDate, endDate, monthName }) => {
+    try {
+      setExporting(true);
+      const params = {
+        courseType,
+        page: 1,
+        limit: 10000,
+        search: search || undefined,
+        communicationStatus: communicationStatus || undefined,
+        export: true
+      };
+      if (startDate) params.startDate = startDate;
+      if (endDate) params.endDate = endDate;
+
+      const data = await adminService.getManagedEnrollments(params);
+      const items = data?.enrollments || [];
+
+      if (items.length === 0) {
+        toast.warning(t('common.noDataToExport', 'لا توجد تسجيلات مطابقة للفترة المحددة لتصديرها'));
+        setExporting(false);
+        return;
+      }
+
+      const isLive = courseType !== 'onsite';
+      const headers = isLive ? [
+        'الرقم التسلسلي',
+        'اسم الطالب',
+        'البريد الإلكتروني',
+        'رقم الهاتف',
+        'عنوان الدورة',
+        'نوع الدورة',
+        'المنصة',
+        'تاريخ البدء',
+        'تاريخ الانتهاء',
+        'حالة التواصل',
+        'قناة التواصل',
+        'رابط المجموعة',
+        'حالة الدفع',
+        'ملاحظات الإدارة',
+        'تاريخ التسجيل'
+      ] : [
+        'الرقم التسلسلي',
+        'اسم الطالب',
+        'البريد الإلكتروني',
+        'رقم الهاتف',
+        'عنوان الدورة',
+        'نوع الدورة',
+        'مكان الحضور / القاعة',
+        'تاريخ البدء',
+        'تاريخ الانتهاء',
+        'حالة التواصل',
+        'قناة التواصل',
+        'حالة الحضور',
+        'رابط المجموعة',
+        'حالة الدفع',
+        'ملاحظات الإدارة',
+        'تاريخ التسجيل'
+      ];
+
+      const rows = items.map((e) => {
+        const studentName = e.student ? `${e.student.firstName || ''} ${e.student.lastName || ''}`.trim() : '—';
+        const email = e.student?.email || '—';
+        const phone = e.student?.phone || '—';
+        const courseTitle = e.course?.title || '—';
+        const typeLabel = isLive ? 'بث مباشر (أونلاين)' : 'حضوري (أوفلاين)';
+        const startD = e.course?.startDate ? formatExcelDate(e.course.startDate, isRTL) : '—';
+        const endD = e.course?.endDate ? formatExcelDate(e.course.endDate, isRTL) : '—';
+        const commStatus = e.communicationStatus || 'new';
+        const commChannel = e.communicationChannel || '—';
+        const groupLink = e.groupLink || '—';
+        const payStatus = e.paymentStatus || '—';
+        const notes = e.adminNotes || '—';
+        const enrolledAt = formatExcelDate(e.enrolledAt || e.createdAt, isRTL);
+        const serial = e.serialNumber || '—';
+
+        if (isLive) {
+          const platform = e.course?.onlinePlatform || 'Zoom';
+          return [
+            serial, studentName, email, formatExcelPhone(phone), courseTitle,
+            typeLabel, platform, startD, endD, commStatus, commChannel,
+            groupLink, payStatus, notes, enrolledAt
+          ];
+        } else {
+          const location = [e.course?.location, e.course?.address].filter(Boolean).join(' - ') || '—';
+          const attendance = e.attendanceStatus || 'pending';
+          return [
+            serial, studentName, email, formatExcelPhone(phone), courseTitle,
+            typeLabel, location, startD, endD, commStatus, commChannel,
+            attendance, groupLink, payStatus, notes, enrolledAt
+          ];
+        }
+      });
+
+      const periodLabel = period === 'current_month' 
+        ? `الشهر_الحالي_${monthName || ''}` 
+        : (period === 'custom' ? `${startDate}_إلى_${endDate}` : 'كافة_الفترات');
+
+      const fileName = isLive ? `تسجيلات_البث_اونلاين_${periodLabel}` : `تسجيلات_الحضور_اوفلاين_${periodLabel}`;
+      exportToCsvFile(fileName, headers, rows);
+      toast.success(t('common.exportSuccess', `تم تصدير ملف الإكسيل بنجاح (${items.length} تسجيل)`));
+      setIsExportModalOpen(false);
+    } catch (err) {
+      console.error('Export managed enrollments error:', err);
+      toast.error(t('common.exportFailed', 'حدث خطأ أثناء تصدير البيانات'));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const load = async () => {
     try {
@@ -105,8 +218,20 @@ const ManagedEnrollments = () => {
             </p>
           </div>
         </div>
-        <div className="text-sm text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm">
-          إجمالي التسجيلات: <span className="font-bold text-slate-800 dark:text-white">{pagination.total}</span>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsExportModalOpen(true)}
+            disabled={exporting}
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-lg shadow-sm transition-all text-sm font-semibold disabled:opacity-60 cursor-pointer"
+            title="تصدير شيت إكسيل مع تحديد الفترة"
+          >
+            <FileSpreadsheet size={16} />
+            <span>تصدير كـ Excel</span>
+          </button>
+
+          <div className="text-sm text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm">
+            إجمالي التسجيلات: <span className="font-bold text-slate-800 dark:text-white">{pagination.total}</span>
+          </div>
         </div>
       </div>
 
@@ -278,6 +403,16 @@ const ManagedEnrollments = () => {
           </div>
         )}
       </div>
+      {/* Export to Excel Modal */}
+      <ExportExcelModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={handleExportExcel}
+        isExporting={exporting}
+        title={courseType === 'onsite' ? 'تصدير تسجيلات الحضور (أوفلاين)' : 'تصدير تسجيلات البث المباشر (أونلاين)'}
+        subtitle="حدد الفترة الزمنية لتصدير بيانات تسجيلات الطلاب"
+        recordCount={pagination.total}
+      />
     </div>
   );
 };

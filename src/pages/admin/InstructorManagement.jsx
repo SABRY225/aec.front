@@ -10,8 +10,13 @@ import {
     GraduationCap, 
     ShieldCheck, 
     Clock, 
-    Sparkles 
+    Sparkles,
+    FileSpreadsheet
 } from 'lucide-react';
+import { toast } from 'react-toastify';
+import { userService } from '../../services/new-api';
+import ExportExcelModal from '../../components/admin/ExportExcelModal';
+import { exportToCsvFile, formatExcelPhone, formatExcelDate, isDateInPeriod } from '../../utils/excelExportHelper';
 
 const InstructorManagement = () => {
     const { t } = useTranslation();
@@ -22,6 +27,105 @@ const InstructorManagement = () => {
         applications: 0
     });
     const [isRefreshing, setIsRefreshing] = useState(false);
+    const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+
+    const handleExportExcel = async ({ period, startDate, endDate, monthName }) => {
+        try {
+            setExporting(true);
+            const response = await userService.getUsers({ role: 'instructor' });
+            let list = Array.isArray(response.data) 
+                ? response.data 
+                : (Array.isArray(response.users) ? response.users : (Array.isArray(response) ? response : []));
+
+            if (period !== 'all') {
+                list = list.filter(ins => isDateInPeriod(ins.createdAt, period, startDate, endDate));
+            }
+
+            if (list.length === 0) {
+                toast.warning(t('common.noDataToExport', 'لا توجد بيانات محاضرين مطابقة للفترة المحددة'));
+                setExporting(false);
+                return;
+            }
+
+            const headers = [
+                'اسم المحاضر بالكامل',
+                'البريد الإلكتروني',
+                'رقم الهاتف',
+                'المسمى الوظيفي',
+                'المجال / التصنيف',
+                'التصنيف الفرعي',
+                'الدولة',
+                'المدينة',
+                'الجنس',
+                'حالة التوثيق',
+                'حالة الحساب',
+                'نبذة مختصرة',
+                'تاريخ الانضمام'
+            ];
+
+            const rows = list.map(ins => {
+                const name = `${ins.firstName || ''} ${ins.lastName || ''}`.trim() || '—';
+                const email = ins.email || '—';
+                const phone = ins.phone || '—';
+                const jobTitle = ins.jobTitle || 'محاضر معتمد';
+                const category = ins.category || '—';
+                const subCategory = ins.subCategory || '—';
+                const country = ins.country || '—';
+                const city = ins.city || '—';
+                const gender = ins.gender === 'Female' ? 'أنثى' : 'ذكر';
+                const verified = ins.isVerified ? 'موثق ومعتمد' : 'غير موثق';
+                const status = ins.isActive !== false ? 'نشط' : 'معطل';
+                const bio = (ins.bio || "").replace(/\r?\n/g, " ") || "—";
+                const joinedDate = formatExcelDate(ins.createdAt, isRTL);
+
+                return [
+                    name,
+                    email,
+                    formatExcelPhone(phone),
+                    jobTitle,
+                    category,
+                    subCategory,
+                    country,
+                    city,
+                    gender,
+                    verified,
+                    status,
+                    bio,
+                    joinedDate
+                ];
+            });
+
+            const summaryRow = [
+                `الإجمالي الكلي (${list.length} محاضر)`,
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                ''
+            ];
+
+            const periodLabel = period === 'current_month' 
+                ? `الشهر_الحالي_${monthName || ''}` 
+                : (period === 'custom' ? `${startDate}_إلى_${endDate}` : 'كافة_الفترات');
+
+            exportToCsvFile(`إدارة_المحاضرين_${periodLabel}`, headers, rows, summaryRow);
+            toast.success(t('common.exportSuccess', `تم تصدير ملف الإكسيل بنجاح (${list.length} محاضر)`));
+            setIsExportModalOpen(false);
+        } catch (err) {
+            console.error('Export instructors error:', err);
+            toast.error(t('common.exportFailed', 'حدث خطأ أثناء تصدير بيانات المحاضرين'));
+        } finally {
+            setExporting(false);
+        }
+    };
 
     const handleInstructorsCount = useCallback((count) => {
         setCounts(prev => ({ ...prev, instructors: count }));
@@ -66,8 +170,19 @@ const InstructorManagement = () => {
                     </div>
                 </div>
 
-                {/* Right controls: Refresh */}
+                {/* Right controls: Export & Refresh */}
                 <div className="flex items-center gap-2 self-start md:self-auto">
+                    <button
+                        type="button"
+                        onClick={() => setIsExportModalOpen(true)}
+                        disabled={exporting}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+                        title="تصدير شيت إكسيل مع تحديد الفترة"
+                    >
+                        <FileSpreadsheet className="w-4 h-4" />
+                        <span>تصدير كـ Excel</span>
+                    </button>
+
                     <button
                         type="button"
                         onClick={handleRefreshAll}
@@ -213,6 +328,16 @@ const InstructorManagement = () => {
                     />
                 </div>
             </div>
+            {/* Export to Excel Modal */}
+            <ExportExcelModal
+                isOpen={isExportModalOpen}
+                onClose={() => setIsExportModalOpen(false)}
+                onExport={handleExportExcel}
+                isExporting={exporting}
+                title="تصدير بيانات المحاضرين"
+                subtitle="حدد الفترة الزمنية لتصدير بيانات المحاضرين حسب تاريخ الانضمام"
+                recordCount={counts.instructors}
+            />
         </div>
     );
 };

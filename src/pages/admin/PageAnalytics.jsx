@@ -29,6 +29,9 @@ import {
 } from 'lucide-react';
 import { adminService } from '../../services/new-api';
 import { toast } from 'react-toastify';
+import ExportExcelModal from '../../components/admin/ExportExcelModal';
+import { exportToCsvFile, formatExcelDate } from '../../utils/excelExportHelper';
+import { FileSpreadsheet } from 'lucide-react';
 
 const getCategoryBadge = (category, isRTL) => {
     switch (category) {
@@ -88,6 +91,93 @@ const PageAnalytics = () => {
     const { isRTL, language } = useLanguage();
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+
+    const handleExportExcel = async ({ period, startDate, endDate, monthName }) => {
+        try {
+            setExporting(true);
+            const params = {
+                role: roleFilter,
+                search: searchQuery,
+                timeRange: period === 'current_month' ? 'currentMonth' : (period === 'all' ? 'all' : undefined)
+            };
+            if (startDate) params.startDate = startDate;
+            if (endDate) params.endDate = endDate;
+
+            const res = await adminService.getPageAnalytics(params);
+            const pages = res?.topPages || [];
+
+            if (pages.length === 0) {
+                toast.warning(t('common.noDataToExport', 'لا توجد بيانات صفحات مطابقة للفترة المحددة'));
+                setExporting(false);
+                return;
+            }
+
+            const headers = [
+                'عنوان الصفحة',
+                'مسار الرابط (Path)',
+                'التصنيف',
+                'إجمالي المشاهدات',
+                'الزوار الفريدين',
+                'مشاهدات الطلاب المسجلين',
+                'مشاهدات الزوار (Guest)',
+                'النسبة من إجمالي المشاهدات (%)'
+            ];
+
+            let totalViewsSum = 0;
+            let totalUniqueSum = 0;
+
+            const rows = pages.map(page => {
+                const title = page.pageTitle || '—';
+                const pagePath = page.path || '—';
+                const category = page.category || '—';
+                const views = Number(page.views || 0);
+                const unique = Number(page.uniqueVisitors || 0);
+                const studentViews = Number(page.studentViews || 0);
+                const guestViews = Number(page.guestViews || 0);
+                const percent = page.percentage ? `${page.percentage}%` : '—';
+
+                totalViewsSum += views;
+                totalUniqueSum += unique;
+
+                return [
+                    title,
+                    pagePath,
+                    category,
+                    views,
+                    unique,
+                    studentViews,
+                    guestViews,
+                    percent
+                ];
+            });
+
+            const summaryRow = [
+                `الإجمالي الكلي (${pages.length} صفحة)`,
+                '',
+                '',
+                totalViewsSum,
+                totalUniqueSum,
+                '',
+                '',
+                '100%'
+            ];
+
+            const periodLabel = period === 'current_month' 
+                ? `الشهر_الحالي_${monthName || ''}` 
+                : (period === 'custom' ? `${startDate}_إلى_${endDate}` : 'كافة_الفترات');
+
+            exportToCsvFile(`تتبع_صفحات_المستخدمين_${periodLabel}`, headers, rows, summaryRow);
+            toast.success(t('common.exportSuccess', `تم تصدير ملف الإكسيل بنجاح (${pages.length} صفحة)`));
+            setIsExportModalOpen(false);
+        } catch (err) {
+            console.error('Export page analytics error:', err);
+            toast.error(t('common.exportFailed', 'حدث خطأ أثناء تصدير البيانات'));
+        } finally {
+            setExporting(false);
+        }
+    };
     const [timeRange, setTimeRange] = useState('week'); // 'today' | 'week' | 'month' | 'all'
     const [roleFilter, setRoleFilter] = useState('all'); // 'all' | 'student' | 'guest'
     const [searchQuery, setSearchQuery] = useState('');
@@ -194,6 +284,16 @@ const PageAnalytics = () => {
 
                 {/* Actions & Refresh */}
                 <div className="flex items-center gap-3">
+                    <button
+                        onClick={() => setIsExportModalOpen(true)}
+                        disabled={exporting}
+                        className="px-5 py-3 text-sm font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-2xl shadow-sm transition-all duration-300 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                        title="تصدير شيت إكسيل مع تحديد الفترة"
+                    >
+                        <FileSpreadsheet size={18} />
+                        <span>تصدير كـ Excel</span>
+                    </button>
+
                     <button
                         onClick={() => fetchAnalytics(true)}
                         disabled={refreshing}
@@ -809,6 +909,16 @@ const PageAnalytics = () => {
                     )}
                 </div>
             </div>
+            {/* Export to Excel Modal */}
+            <ExportExcelModal
+                isOpen={isExportModalOpen}
+                onClose={() => setIsExportModalOpen(false)}
+                onExport={handleExportExcel}
+                isExporting={exporting}
+                title="تصدير تتبع صفحات المستخدمين"
+                subtitle="حدد الفترة الزمنية لتصدير إحصائيات ونشاط الصفحات الأكثر زيارة"
+                recordCount={(data.topPages || []).length}
+            />
         </div>
     );
 };

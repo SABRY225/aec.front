@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../../hooks/useLanguage';
 import { toast } from 'react-toastify';
 import { adminService } from '../../services/new-api';
-import { FileText, Search, Filter, Trash2, Eye, RefreshCw, ChevronRight, ChevronLeft } from 'lucide-react';
+import { FileText, Search, Filter, Trash2, Eye, RefreshCw, ChevronRight, ChevronLeft, FileSpreadsheet } from 'lucide-react';
+import ExportExcelModal from '../../components/admin/ExportExcelModal';
+import { exportToCsvFile, formatExcelPhone, formatExcelDate } from '../../utils/excelExportHelper';
 
 const EnrollmentLogs = () => {
   const { t } = useTranslation();
@@ -18,6 +20,104 @@ const EnrollmentLogs = () => {
   const [totalLogs, setTotalLogs] = useState(0);
 
   const pageSize = 20;
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportExcel = async ({ period, startDate, endDate, monthName }) => {
+    try {
+      setExporting(true);
+      const params = {
+        page: 1,
+        limit: 10000,
+        search: searchQuery,
+        type: filterType,
+        export: true
+      };
+      if (startDate) params.startDate = startDate;
+      if (endDate) params.endDate = endDate;
+
+      const res = await adminService.getEnrollmentLogs(params);
+      const items = res?.logs || [];
+
+      if (items.length === 0) {
+        toast.warning(t('common.noDataToExport', 'لا توجد سجلات مطابقة للفترة المحددة لتصديرها'));
+        setExporting(false);
+        return;
+      }
+
+      const headers = [
+        'رقم العملية / التسجيل',
+        'اسم الطالب',
+        'البريد الإلكتروني',
+        'رقم الهاتف',
+        'عنوان الدورة',
+        'نوع الدورة',
+        'نوع التسجيل',
+        'المبلغ المدفوع (SAR)',
+        'حالة التعلم',
+        'تم التسجيل بواسطة',
+        'تاريخ التسجيل'
+      ];
+
+      let totalAmountSum = 0;
+
+      const rows = items.map(log => {
+        const studentName = log.student ? `${log.student.firstName || ''} ${log.student.lastName || ''}`.trim() : '—';
+        const email = log.student?.email || '—';
+        const phone = log.student?.phone || '—';
+        const courseTitle = log.course?.title || '—';
+        const courseType = log.course?.courseType || log.courseType || '—';
+        const typeLabel = log.type === 'manual' ? 'يدوي' : 'مدفوع إلكتروني';
+        const amount = Number(log.paymentAmount || 0);
+        const statusLabel = getStatusLabel(log.status);
+        const enrolledBy = log.enrolledBy ? `${log.enrolledBy.firstName || ''} ${log.enrolledBy.lastName || ''}`.trim() : (log.type === 'manual' ? 'الإدارة' : 'النظام الآلي');
+        const enrolledAt = formatExcelDate(log.enrolledAt || log.createdAt, isRTL);
+
+        totalAmountSum += amount;
+
+        return [
+          log.enrollmentId || log._id,
+          studentName,
+          email,
+          formatExcelPhone(phone),
+          courseTitle,
+          courseType,
+          typeLabel,
+          amount.toFixed(2),
+          statusLabel,
+          enrolledBy,
+          enrolledAt
+        ];
+      });
+
+      const summaryRow = [
+        `الإجمالي الكلي (${items.length} سجل)`,
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        totalAmountSum.toFixed(2),
+        '',
+        '',
+        ''
+      ];
+
+      const periodLabel = period === 'current_month' 
+        ? `الشهر_الحالي_${monthName || ''}` 
+        : (period === 'custom' ? `${startDate}_إلى_${endDate}` : 'كافة_الفترات');
+
+      exportToCsvFile(`سجلات_التسجيل_${periodLabel}`, headers, rows, summaryRow);
+      toast.success(t('common.exportSuccess', `تم تصدير ملف الإكسيل بنجاح (${items.length} سجل)`));
+      setIsExportModalOpen(false);
+    } catch (err) {
+      console.error('Export enrollment logs error:', err);
+      toast.error(t('common.exportFailed', 'حدث خطأ أثناء تصدير البيانات'));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const fetchLogs = async (page = 1) => {
     try {
@@ -153,6 +253,16 @@ const EnrollmentLogs = () => {
             <option value="paid">{t('admin.enrollmentLogs.filterPaid', 'تسجيل مدفوع')}</option>
           </select>
           <button
+            onClick={() => setIsExportModalOpen(true)}
+            disabled={exporting}
+            className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-lg flex items-center gap-2 shadow-sm transition-all disabled:opacity-50 font-semibold cursor-pointer"
+            title="تصدير شيت إكسيل مع تحديد الفترة"
+          >
+            <FileSpreadsheet size={18} />
+            <span className="hidden sm:inline">تصدير كـ Excel</span>
+          </button>
+
+          <button
             onClick={() => fetchLogs(currentPage)}
             disabled={loading}
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50"
@@ -266,6 +376,16 @@ const EnrollmentLogs = () => {
           </div>
         )}
       </div>
+      {/* Export to Excel Modal */}
+      <ExportExcelModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={handleExportExcel}
+        isExporting={exporting}
+        title="تصدير سجلات التسجيل"
+        subtitle="حدد الفترة الزمنية لتصدير سجلات تسجيلات الطلاب"
+        recordCount={totalLogs}
+      />
     </div>
   );
 };

@@ -9,8 +9,10 @@ import {
     TrendingUp, TrendingDown, Activity, AlertCircle, Clock,
     Video, MapPin, CheckCircle, Radio, BarChart3,
     Calendar, Filter, FileText, ChevronRight, HardDrive,
-    Layers, RefreshCw
+    Layers, RefreshCw, FileSpreadsheet
 } from 'lucide-react';
+import ExportExcelModal from '../../components/admin/ExportExcelModal';
+import { exportToCsvFile, formatExcelPhone, formatExcelDate } from '../../utils/excelExportHelper';
 
 const DashboardCard = ({ icon, title, value, subtitle, subtitleColor, colorClass }) => (
     <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 hover:shadow-md transition-shadow">
@@ -62,6 +64,79 @@ const Dashboard = () => {
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+
+    const handleExportExcel = async ({ period, startDate, endDate, monthName }) => {
+        try {
+            setExporting(true);
+            const params = {
+                timeRange: period === 'current_month' ? 'thisMonth' : (period === 'all' ? 'all' : undefined)
+            };
+            if (startDate) params.startDate = startDate;
+            if (endDate) params.endDate = endDate;
+
+            const data = await adminService.getDashboardStats(params);
+
+            if (!data) {
+                toast.warning(t('common.noDataToExport', 'تعذر جلب بيانات لوحة القيادة للفترة المحددة'));
+                setExporting(false);
+                return;
+            }
+
+            const headers = [
+                'القسم / البيان',
+                'القيمة',
+                'الملاحظات / التفاصيل الإضافية'
+            ];
+
+            const rows = [
+                ['=== مؤشرات المنصة العامة ===', '', ''],
+                ['إجمالي الطلاب المسجلين', data.totalStudents || 0, 'حسابات الطلاب'],
+                ['إجمالي المحاضرين', data.totalInstructors || 0, 'محاضرين معتمدين'],
+                ['إجمالي الدورات التدريبية', data.totalCourses || 0, 'جميع الكورسات'],
+                ['الدورات النشطة حالياً', data.activeCourses || 0, 'متاحة للبيع والاشتراك'],
+                ['إجمالي عمليات التسجيل', data.totalEnrollments || 0, 'تسجيلات مدفوعة ويدوية'],
+                ['إجمالي الإيرادات الكلية (SAR)', Number(data.totalRevenue || 0).toFixed(2), 'شاملة الضريبة'],
+                ['نسبة النمو الشهري', `${data.monthlyGrowth || 0}%`, 'مقارنة بالشهر السابق'],
+                ['الجلسات النشطة (آخر 24 ساعة)', data.activeSessions || 0, 'تفاعل المستخدمين'],
+                ['', '', ''],
+                ['=== إحصائيات أنواع الدورات ===', '', ''],
+                ['الدورات المسجلة', data.courseTypeStats?.recorded || 0, `إيرادات: ${Number(data.revenueByCourseType?.recorded || 0).toFixed(2)} SAR | تسجيلات: ${data.enrollmentTypeStats?.recorded || 0}`],
+                ['دورات البث المباشر (أونلاين)', data.courseTypeStats?.live || data.courseTypeStats?.online || 0, `إيرادات: ${Number(data.revenueByCourseType?.live || data.revenueByCourseType?.online || 0).toFixed(2)} SAR | تسجيلات: ${data.enrollmentTypeStats?.live || data.enrollmentTypeStats?.online || 0}`],
+                ['الدورات الحضورية (أوفلاين)', data.courseTypeStats?.onsite || data.courseTypeStats?.offline || 0, `إيرادات: ${Number(data.revenueByCourseType?.onsite || data.revenueByCourseType?.offline || 0).toFixed(2)} SAR | تسجيلات: ${data.enrollmentTypeStats?.onsite || data.enrollmentTypeStats?.offline || 0}`],
+                ['', '', ''],
+                ['=== أحدث نشاطات وعمليات التسجيل ===', '', '']
+            ];
+
+            const recent = data.recentActivity || data.recentEnrollments || [];
+            recent.forEach((item, idx) => {
+                const studentName = item.student ? `${item.student.firstName || ''} ${item.student.lastName || ''}`.trim() : 'طالب';
+                const courseTitle = item.course?.title || 'دورة تدريبية';
+                const amount = item.paymentAmount ? `${item.paymentAmount} SAR` : 'مجاني / يدوي';
+                const type = item.courseType || 'online';
+                const date = formatExcelDate(item.enrolledAt || item.createdAt, isRTL);
+                rows.push([
+                    `عملية #${idx + 1} - ${studentName}`,
+                    `دورة: ${courseTitle}`,
+                    `المبلغ: ${amount} | النوع: ${type} | التاريخ: ${date}`
+                ]);
+            });
+
+            const periodLabel = period === 'current_month' 
+                ? `الشهر_الحالي_${monthName || ''}` 
+                : (period === 'custom' ? `${startDate}_إلى_${endDate}` : 'كافة_الفترات');
+
+            exportToCsvFile(`لوحة_القيادة_تقرير_شامل_${periodLabel}`, headers, rows);
+            toast.success(t('common.exportSuccess', 'تم تصدير تقرير لوحة القيادة بنجاح'));
+            setIsExportModalOpen(false);
+        } catch (err) {
+            console.error('Export dashboard error:', err);
+            toast.error(t('common.exportFailed', 'حدث خطأ أثناء تصدير بيانات لوحة القيادة'));
+        } finally {
+            setExporting(false);
+        }
+    };
 
     useEffect(() => {
         fetchDashboardData();
@@ -182,6 +257,16 @@ const Dashboard = () => {
                             </button>
                         ))}
                     </div>
+
+                    <button
+                        onClick={() => setIsExportModalOpen(true)}
+                        disabled={exporting}
+                        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl shadow-sm transition-all text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                        title="تصدير شيت إكسيل مع تحديد الفترة"
+                    >
+                        <FileSpreadsheet size={16} />
+                        <span>تصدير كـ Excel</span>
+                    </button>
 
                     <button
                         onClick={fetchDashboardData}
@@ -544,6 +629,15 @@ const Dashboard = () => {
                     </div>
                 </div>
             </div>
+            {/* Export to Excel Modal */}
+            <ExportExcelModal
+                isOpen={isExportModalOpen}
+                onClose={() => setIsExportModalOpen(false)}
+                onExport={handleExportExcel}
+                isExporting={exporting}
+                title="تصدير بيانات لوحة القيادة"
+                subtitle="حدد الفترة الزمنية لتصدير تقرير إحصائيات المنصة وأحدث العمليات"
+            />
         </div>
     );
 };

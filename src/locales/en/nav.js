@@ -1,5 +1,6 @@
 export default {
   nav: {
+    blog:"Blog",
     header: {
       promo: {
         advertiseWithAec: '📢 Advertise with AEC – Reach Thousands of Learners!',

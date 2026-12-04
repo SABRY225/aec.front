@@ -13,6 +13,7 @@ import {
   FaFileAlt,
   FaCheckCircle,
   FaArrowLeft,
+  FaFolder,
 } from 'react-icons/fa';
 import { enrollmentService } from '../services/new-api';
 import { formatDate } from '../utils/formatDate';
@@ -217,9 +218,27 @@ const OfflineCourseStudy = ({ studyData, language, isRTL }) => {
                 <p className="text-sm text-gray-500 mb-4">
                   {t('course.study.materialsCount', { count: materials.length })}
                 </p>
-                <div className="space-y-2">
-                  {materials.map((file, index) => (
-                    <FileLink key={`${file.url}-${index}`} file={file} t={t} />
+                <div className="space-y-4">
+                  {Object.entries(
+                    materials.reduce((acc, file) => {
+                      const sec = file.section || 'الملفات العامة للدورة';
+                      if (!acc[sec]) acc[sec] = [];
+                      acc[sec].push(file);
+                      return acc;
+                    }, {})
+                  ).map(([sectionName, filesInSec]) => (
+                    <div key={sectionName} className="space-y-2">
+                      <div className="text-xs font-bold text-gray-700 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100 flex items-center gap-2">
+                        <FaFolder className="w-3.5 h-3.5 text-blue-600" />
+                        <span>{sectionName}</span>
+                        <span className="text-[10px] text-gray-400">({filesInSec.length})</span>
+                      </div>
+                      <div className="space-y-2">
+                        {filesInSec.map((file, index) => (
+                          <FileLink key={`${file.url}-${index}`} file={file} t={t} />
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>

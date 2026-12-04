@@ -46,11 +46,13 @@ import {
     UserCheck,
     X,
     Building,
+    Folder,
     Compass,
     AlertCircle,
     SlidersHorizontal,
     Tv,
-    Eye
+    Eye,
+    Loader2
 } from 'lucide-react';
 
 import TabbyPromo from '../components/TabbyPromo';
@@ -74,6 +76,85 @@ const CoursePreview = () => {
     const [enrollmentStatus, setEnrollmentStatus] = useState(null);
     const [checkingEnrollment, setCheckingEnrollment] = useState(false);
     const [isReviewsModalOpen, setIsReviewsModalOpen] = useState(false);
+
+    // Course Rating State for enrolled students
+    const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
+    const [userRatingScore, setUserRatingScore] = useState(5);
+    const [userRatingReview, setUserRatingReview] = useState('');
+    const [hoverRating, setHoverRating] = useState(0);
+    const [isSubmittingRating, setIsSubmittingRating] = useState(false);
+
+    // Enrolled student check: must have active enrollment and not be instructor
+    const isEnrolled = useMemo(() => {
+        if (!enrollmentStatus) return false;
+        if (enrollmentStatus.isInstructor) return false;
+        return !!enrollmentStatus.currentStatus && enrollmentStatus.currentStatus !== 'cancelled';
+    }, [enrollmentStatus]);
+
+    const canRateCourse = useMemo(() => {
+        return isEnrolled || user?.role === 'admin';
+    }, [isEnrolled, user]);
+
+    const myExistingRating = useMemo(() => {
+        if (!user || !course?.ratings) return null;
+        const currentUid = (user._id || user.id || '').toString();
+        return (course.ratings || []).find(r => {
+            const studentId = (r.student?._id || r.student || '').toString();
+            return studentId === currentUid;
+        }) || null;
+    }, [user, course?.ratings]);
+
+    const openRatingModal = () => {
+        if (!user) {
+            toast.info(isRTL ? 'يرجى تسجيل الدخول أولاً لتقييم الدورة' : 'Please log in to rate the course');
+            navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
+            return;
+        }
+        if (!canRateCourse) {
+            toast.warning(isRTL ? 'تقييم الدورة متاح فقط للطلاب المشتركين فيها' : 'Rating is only available for enrolled students');
+            return;
+        }
+        if (myExistingRating) {
+            setUserRatingScore(myExistingRating.rating || 5);
+            setUserRatingReview(myExistingRating.review || myExistingRating.comment || '');
+        } else {
+            setUserRatingScore(5);
+            setUserRatingReview('');
+        }
+        setHoverRating(0);
+        setIsRatingModalOpen(true);
+    };
+
+    const handleRatingSubmit = async (e) => {
+        if (e) e.preventDefault();
+        if (!userRatingScore || userRatingScore < 1) {
+            toast.warning(isRTL ? 'يرجى اختيار عدد النجوم أولاً' : 'Please select a star rating first');
+            return;
+        }
+        try {
+            setIsSubmittingRating(true);
+            const res = await courseService.rateCourse(id, userRatingScore, userRatingReview);
+            toast.success(res?.message || (isRTL ? 'تم حفظ تقييمك بنجاح، شكراً لمشاركتك!' : 'Rating submitted successfully!'));
+            
+            if (res?.ratings) {
+                setCourse(prev => ({
+                    ...prev,
+                    ratings: res.ratings,
+                    averageRating: res.averageRating,
+                    totalRatings: res.totalRatings || res.ratings.length
+                }));
+            } else {
+                await fetchCourseData();
+            }
+            setIsRatingModalOpen(false);
+        } catch (err) {
+            console.error('Error submitting rating:', err);
+            const errMsg = err.response?.data?.message || (isRTL ? 'تعذر إرسال التقييم. حاول مرة أخرى.' : 'Failed to submit rating. Please try again.');
+            toast.error(errMsg);
+        } finally {
+            setIsSubmittingRating(false);
+        }
+    };
 
     // Helper to auto-map course category to review category
     const mapCategoryToReviewCategory = (cat) => {
@@ -443,16 +524,31 @@ const CoursePreview = () => {
                             {/* High-Impact Stats Bar */}
                             <div className="flex flex-wrap items-center gap-y-3 gap-x-6 py-4 px-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-sm mb-6">
                                 {/* Ratings */}
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 flex-wrap">
                                     <div className="flex items-center gap-1 text-amber-400">
                                         <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                                         <span className="font-black text-white text-base">
-                                            {course.averageRating?.toFixed(1) || '4.8'}
+                                            {course.averageRating ? course.averageRating.toFixed(1) : (course.ratings?.length ? '5.0' : '4.8')}
                                         </span>
                                     </div>
                                     <span className="text-blue-200 text-xs">
                                         ({course.ratings?.length || 0} {t('course.preview.reviewPlural', 'تقييم')})
                                     </span>
+                                    {canRateCourse && (
+                                        <button
+                                            type="button"
+                                            onClick={openRatingModal}
+                                            className="ms-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/25 hover:bg-blue-500/40 border border-blue-400/40 text-blue-100 text-xs font-bold transition-all shadow-sm hover:scale-105 active:scale-95 cursor-pointer"
+                                            title={myExistingRating ? (isRTL ? 'تعديل تقييمك للدورة' : 'Edit your course review') : (isRTL ? 'أضف تقييمك للدورة' : 'Rate this course')}
+                                        >
+                                            <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
+                                            <span>
+                                                {myExistingRating
+                                                    ? (isRTL ? 'تعديل تقييمك' : 'Edit rating')
+                                                    : (isRTL ? 'قيّم الدورة' : 'Rate course')}
+                                            </span>
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
                                         onClick={() => setIsReviewsModalOpen(true)}
@@ -900,25 +996,43 @@ const CoursePreview = () => {
                                     </div>
                                 </div>
 
-                                <div className="space-y-3">
-                                    {course.additionalFiles.map((file, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-4"
-                                        >
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
-                                                    <Lock className="w-4 h-4" />
-                                                </div>
-                                                <div>
-                                                    <h3 className="font-bold text-slate-800 text-sm">{file.name}</h3>
-                                                    <p className="text-xs text-slate-500 mt-1">
-                                                        {t('course.preview.lockedFile', 'هذا الملف متاح للمشتركين فقط')}
-                                                    </p>
-                                                </div>
+                                <div className="space-y-4">
+                                    {Object.entries(
+                                        (course.additionalFiles || []).reduce((acc, file) => {
+                                            const sec = file.section || 'الملفات العامة للدورة';
+                                            if (!acc[sec]) acc[sec] = [];
+                                            acc[sec].push(file);
+                                            return acc;
+                                        }, {})
+                                    ).map(([sectionName, filesInSec]) => (
+                                        <div key={sectionName} className="space-y-2">
+                                            <div className="flex items-center gap-2 text-xs font-bold text-slate-700 bg-slate-100/80 px-3.5 py-1.5 rounded-xl border border-slate-200/60">
+                                                <Folder className="w-4 h-4 text-blue-600" />
+                                                <span>{sectionName}</span>
+                                                <span className="text-[10px] text-slate-400">({filesInSec.length})</span>
                                             </div>
-                                            <div className="hidden sm:block text-xs text-slate-400 shrink-0 font-medium bg-slate-100 px-3 py-1 rounded-full">
-                                                {file.type ? file.type.toUpperCase() : 'FILE'}
+                                            <div className="space-y-2">
+                                                {filesInSec.map((file, idx) => (
+                                                    <div
+                                                        key={idx}
+                                                        className="px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-4"
+                                                    >
+                                                        <div className="flex items-center gap-4">
+                                                            <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
+                                                                <Lock className="w-4 h-4" />
+                                                            </div>
+                                                            <div>
+                                                                <h3 className="font-bold text-slate-800 text-sm">{file.name}</h3>
+                                                                <p className="text-xs text-slate-500 mt-0.5">
+                                                                    {t('course.preview.lockedFile', 'هذا الملف متاح للمشتركين فقط')}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="hidden sm:block text-xs text-slate-400 shrink-0 font-medium bg-slate-100 px-3 py-1 rounded-full">
+                                                            {file.type ? file.type.toUpperCase() : 'FILE'}
+                                                        </div>
+                                                    </div>
+                                                ))}
                                             </div>
                                         </div>
                                     ))}
@@ -1126,9 +1240,9 @@ const CoursePreview = () => {
                         )}
 
                         {/* SECTION 8: Reviews & Ratings (التقييمات والآراء) */}
-                        {course.ratings && course.ratings.length > 0 && (
-                            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm hover:shadow-md transition">
-                                <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
+                        <div id="reviews-section" className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+                                <div className="flex items-center gap-3">
                                     <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center">
                                         <Star className="w-5 h-5 fill-amber-500" />
                                     </div>
@@ -1138,8 +1252,8 @@ const CoursePreview = () => {
                                         </h2>
                                         <p className="text-xs text-slate-500">
                                             {t('course.preview.basedOnReviews', {
-                                                count: course.ratings.length,
-                                                reviewsWord: course.ratings.length === 1
+                                                count: course.ratings?.length || 0,
+                                                reviewsWord: (course.ratings?.length || 0) === 1
                                                     ? t('course.preview.reviewSingular', 'تقييم')
                                                     : t('course.preview.reviewPlural', 'تقييمات'),
                                             })}
@@ -1147,49 +1261,154 @@ const CoursePreview = () => {
                                     </div>
                                 </div>
 
-                                <div className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-2xl bg-slate-50 border border-slate-200/80 mb-6">
-                                    <div className="text-center sm:border-e sm:border-slate-200 sm:pe-8">
-                                        <div className="text-5xl font-black text-slate-900 tracking-tight">
-                                            {course.averageRating?.toFixed(1) || '4.8'}
+                                {canRateCourse && (
+                                    <button
+                                        type="button"
+                                        onClick={openRatingModal}
+                                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-amber-500/20 transition-all cursor-pointer shrink-0"
+                                    >
+                                        <Star className="w-4 h-4 fill-white text-white" />
+                                        <span>
+                                            {myExistingRating 
+                                                ? (isRTL ? 'تعديل تقييمك للدورة' : 'Edit Your Rating') 
+                                                : (isRTL ? 'أضف تقييمك للدورة' : 'Rate This Course')}
+                                        </span>
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Enrolled Student Rating Banner */}
+                            {canRateCourse && (
+                                <div className="mb-6 p-5 rounded-2xl bg-gradient-to-r from-amber-50/80 via-orange-50/40 to-amber-50/60 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                    <div className="space-y-1.5">
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-500 text-white">
+                                                {isRTL ? 'مشترك بالدورة' : 'Enrolled'}
+                                            </span>
+                                            <h4 className="font-extrabold text-slate-900 text-sm">
+                                                {myExistingRating 
+                                                    ? (isRTL ? 'لقد قمت بتقييم هذه الدورة مسبقاً' : 'You have reviewed this course')
+                                                    : (isRTL ? 'رأيك يهمنا! شارك زملاءك تقييمك للدورة' : 'Share your honest feedback with fellow students')}
+                                            </h4>
                                         </div>
-                                        <div className="flex items-center justify-center gap-1 mt-2 text-amber-400">
-                                            {[1, 2, 3, 4, 5].map((s) => (
-                                                <Star
-                                                    key={s}
-                                                    className={`w-4 h-4 ${s <= (course.averageRating || 4.8) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
-                                                />
-                                            ))}
-                                        </div>
-                                        <p className="text-xs text-slate-500 mt-1 font-medium">{t('course.preview.averageRating', 'متوسط التقييم العام')}</p>
+                                        {myExistingRating ? (
+                                            <div className="flex items-center gap-2 pt-1 flex-wrap">
+                                                <div className="flex items-center text-amber-500">
+                                                    {[1, 2, 3, 4, 5].map((s) => (
+                                                        <Star
+                                                            key={s}
+                                                            className={`w-4 h-4 ${s <= myExistingRating.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
+                                                        />
+                                                    ))}
+                                                </div>
+                                                <span className="text-xs font-bold text-slate-700">({myExistingRating.rating} من 5)</span>
+                                                {(myExistingRating.review || myExistingRating.comment) && (
+                                                    <span className="text-xs text-slate-600 line-clamp-1 italic">
+                                                        — "{myExistingRating.review || myExistingRating.comment}"
+                                                    </span>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <p className="text-xs text-slate-600">
+                                                {isRTL 
+                                                    ? 'ساعد الطلاب الآخرين في معرفة أسلوب المحاضر ومحتوى الدورة من واقع تجربتك الحقيقية.' 
+                                                    : 'Help other students by sharing your real experience regarding content quality.'}
+                                            </p>
+                                        )}
                                     </div>
 
-                                    <div className="flex-1 text-sm text-slate-600">
-                                        <p className="leading-relaxed">
-                                            {t('autoGenerated.these_reviews_are_gathered_fro', `These reviews are gathered from verified enrolled students to ensure maximum quality and transparency.`)
-                                            }
-                                        </p>
+                                    <button
+                                        type="button"
+                                        onClick={openRatingModal}
+                                        className="shrink-0 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-amber-300 font-bold text-xs shadow-sm hover:shadow transition cursor-pointer"
+                                    >
+                                        {myExistingRating ? (isRTL ? 'تعديل التقييم' : 'Edit Review') : (isRTL ? 'اكتب تقييمك الآن' : 'Write Review')}
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* Rating Breakdown / Overview */}
+                            <div className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-2xl bg-slate-50 border border-slate-200/80 mb-6">
+                                <div className="text-center sm:border-e sm:border-slate-200 sm:pe-8 shrink-0">
+                                    <div className="text-5xl font-black text-slate-900 tracking-tight">
+                                        {course.averageRating ? course.averageRating.toFixed(1) : (course.ratings?.length ? '5.0' : '0.0')}
                                     </div>
+                                    <div className="flex items-center justify-center gap-1 mt-2 text-amber-400">
+                                        {[1, 2, 3, 4, 5].map((s) => (
+                                            <Star
+                                                key={s}
+                                                className={`w-4 h-4 ${s <= (course.averageRating || 0) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
+                                            />
+                                        ))}
+                                    </div>
+                                    <p className="text-xs text-slate-500 mt-1 font-medium">{t('course.preview.averageRating', 'متوسط التقييم العام')}</p>
                                 </div>
 
-                                {/* Review Cards List */}
+                                <div className="flex-1 text-sm text-slate-600 space-y-1">
+                                    <p className="leading-relaxed">
+                                        {t('autoGenerated.these_reviews_are_gathered_fro', `These reviews are gathered from verified enrolled students to ensure maximum quality and transparency.`)}
+                                    </p>
+                                    <p className="text-xs text-slate-400">
+                                        {isRTL 
+                                            ? 'جميع التقييمات صادرة من طلاب مسجلين فعلياً في المساق التدريبي لضمان الشفافية والمصداقية.' 
+                                            : 'All ratings are submitted by students verified as enrolled in this course.'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Review Cards List */}
+                            {myExistingRating?.status === 'pending' && (
+                                <div className="mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm flex items-center gap-3">
+                                    <span className="text-xl">⏳</span>
+                                    <div>
+                                        <span className="font-bold block">
+                                            {isRTL ? 'تقييمك قيد المراجعة والاعتماد من قبل إدارة المنصة' : 'Your review is pending approval by the administration'}
+                                        </span>
+                                        <span className="text-amber-700/80 text-xs">
+                                            {isRTL 
+                                                ? 'سيظهر تقييمك لجميع الطلاب وزوار المنصة فور اعتماده من الإدارة. يمكنك تحديث تقييمك أو ملاحظاتك في أي وقت.' 
+                                                : 'Your review will be published publicly as soon as it is approved by the admin team. You can update it anytime.'}
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+
+                            {course.ratings && course.ratings.length > 0 ? (
                                 <div className="space-y-4">
-                                    {course.ratings.slice(0, 5).map((review, index) => {
+                                    {course.ratings.map((review, index) => {
                                         const studentName = review.student?.firstName
                                             ? `${review.student.firstName} ${review.student.lastName || ''}`.trim()
                                             : t('course.preview.anonymousStudent', 'طالب المساق');
+                                        const commentText = review.review || review.comment;
+                                        const reviewDate = review.date || review.createdAt;
 
                                         return (
                                             <div
-                                                key={index}
-                                                className="p-5 rounded-2xl bg-white border border-slate-100 hover:border-slate-200 transition"
+                                                key={review._id || index}
+                                                className={`p-5 rounded-2xl bg-white border transition ${
+                                                    review.status === 'pending' 
+                                                        ? 'border-amber-200 bg-amber-50/20' 
+                                                        : 'border-slate-100 hover:border-slate-200'
+                                                }`}
                                             >
                                                 <div className="flex items-center justify-between gap-2 mb-2">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-sm border border-slate-200">
-                                                            {studentName[0] || 'S'}
+                                                        <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-sm border border-slate-200 overflow-hidden shrink-0">
+                                                            {review.student?.photo ? (
+                                                                <img src={review.student.photo} alt={studentName} className="w-full h-full object-cover" />
+                                                            ) : (
+                                                                studentName[0] || 'S'
+                                                            )}
                                                         </div>
                                                         <div>
-                                                            <p className="font-bold text-slate-900 text-sm">{studentName}</p>
+                                                            <div className="flex items-center gap-2">
+                                                                <p className="font-bold text-slate-900 text-sm">{studentName}</p>
+                                                                {review.status === 'pending' && (
+                                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold">
+                                                                        <span>⏳ {isRTL ? 'قيد المراجعة' : 'Pending'}</span>
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                             <div className="flex items-center gap-1 text-amber-400">
                                                                 {[1, 2, 3, 4, 5].map((star) => (
                                                                     <Star
@@ -1200,21 +1419,45 @@ const CoursePreview = () => {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    {review.createdAt && (
+                                                    {reviewDate && (
                                                         <span className="text-xs text-slate-400">
-                                                            {formatDate(review.createdAt, language)}
+                                                            {formatDate(reviewDate, language)}
                                                         </span>
                                                     )}
                                                 </div>
-                                                <p className="text-slate-700 text-sm leading-relaxed ps-13">
-                                                    {review.comment}
-                                                </p>
+                                                {commentText && (
+                                                    <p className="text-slate-700 text-sm leading-relaxed ps-13">
+                                                        {commentText}
+                                                    </p>
+                                                )}
                                             </div>
                                         );
                                     })}
                                 </div>
-                            </div>
-                        )}
+                            ) : (
+                                <div className="text-center py-8 px-4 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50">
+                                    <Star className="w-10 h-10 text-amber-300 mx-auto mb-2 opacity-60" />
+                                    <h4 className="font-bold text-slate-700 text-sm mb-1">
+                                        {isRTL ? 'لا توجد تقييمات بعد لهذه الدورة' : 'No reviews yet for this course'}
+                                    </h4>
+                                    <p className="text-xs text-slate-500 max-w-sm mx-auto mb-4">
+                                        {canRateCourse 
+                                            ? (isRTL ? 'بصفتك مشتركاً في هذه الدورة، يمكنك أن تكون أول من يضع تقييماً ورأياً!' : 'As an enrolled student, you can be the first to rate this course!')
+                                            : (isRTL ? 'كن من أوائل المسجلين وشارك زملاءك تقييمك بعد حضور الدورة.' : 'Enroll and be among the first to review after taking the course.')}
+                                    </p>
+                                    {canRateCourse && (
+                                        <button
+                                            type="button"
+                                            onClick={openRatingModal}
+                                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition cursor-pointer"
+                                        >
+                                            <Star className="w-4 h-4 fill-white text-white" />
+                                            <span>{isRTL ? 'كن أول من يقيّم الدورة' : 'Be the first to review'}</span>
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
 
                         {/* SECTION: Student Testimonials & Proof Banner */}
                         <div className="bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-blue-500/10 rounded-3xl p-6 sm:p-8 border border-amber-300/40 shadow-sm hover:shadow-md transition relative overflow-hidden">
@@ -1689,6 +1932,141 @@ const CoursePreview = () => {
                 courseTitle={course?.title}
                 onEnrollClick={handleEnrollNow}
             />
+
+            {/* RATING & REVIEW MODAL FOR ENROLLED STUDENTS */}
+            <AnimatePresence>
+                {isRatingModalOpen && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+                        onClick={() => !isSubmittingRating && setIsRatingModalOpen(false)}
+                    >
+                        <motion.div
+                            initial={{ scale: 0.95, opacity: 0, y: 15 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.95, opacity: 0, y: 15 }}
+                            className="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl border border-slate-100 relative"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                                        <Star className="w-5 h-5 fill-amber-500" />
+                                    </div>
+                                    <h3 className="text-xl font-black text-slate-900">
+                                        {myExistingRating 
+                                            ? (isRTL ? 'تعديل تقييم الدورة' : 'Edit Course Review') 
+                                            : (isRTL ? 'تقييم الدورة التدريبية' : 'Rate This Course')}
+                                    </h3>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => !isSubmittingRating && setIsRatingModalOpen(false)}
+                                    className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            <p className="text-xs text-slate-500 mb-6 leading-relaxed line-clamp-2">
+                                {course?.title}
+                            </p>
+
+                            {/* Stars selector with hover/click */}
+                            <div className="mb-6 text-center">
+                                <label className="block text-xs font-bold text-slate-500 mb-3 uppercase tracking-wider">
+                                    {isRTL ? 'اختر التقييم (من 1 إلى 5 نجوم)' : 'Select rating (1 to 5 stars)'}
+                                </label>
+                                <div className="inline-flex items-center justify-center gap-2 p-3 bg-slate-50 rounded-2xl border border-slate-200/80">
+                                    {[1, 2, 3, 4, 5].map((star) => (
+                                        <button
+                                            key={star}
+                                            type="button"
+                                            onClick={() => setUserRatingScore(star)}
+                                            onMouseEnter={() => setHoverRating(star)}
+                                            onMouseLeave={() => setHoverRating(0)}
+                                            className="p-1.5 transition-transform hover:scale-125 focus:outline-none cursor-pointer"
+                                        >
+                                            <Star
+                                                className={`w-8 h-8 transition-colors ${
+                                                    star <= (hoverRating || userRatingScore)
+                                                        ? 'fill-amber-400 text-amber-400'
+                                                        : 'text-slate-300'
+                                                }`}
+                                            />
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {/* Star Label feedback */}
+                                <div className="mt-2 text-xs font-bold text-amber-600 h-5">
+                                    {(() => {
+                                        const val = hoverRating || userRatingScore;
+                                        if (val === 5) return isRTL ? '⭐⭐⭐⭐⭐ ممتاز ورائع جداً' : 'Excellent';
+                                        if (val === 4) return isRTL ? '⭐⭐⭐⭐ جيد جداً' : 'Very Good';
+                                        if (val === 3) return isRTL ? '⭐⭐⭐ جيد ومفيد' : 'Good';
+                                        if (val === 2) return isRTL ? '⭐⭐ مقبول' : 'Fair';
+                                        if (val === 1) return isRTL ? '⭐ يحتاج تحسين' : 'Needs Improvement';
+                                        return '';
+                                    })()}
+                                </div>
+                            </div>
+
+                            {/* Review Text */}
+                            <div className="mb-4">
+                                <label className="block text-xs font-bold text-slate-700 mb-2">
+                                    {isRTL ? 'ملاحظاتك ومراجعتك (اختياري)' : 'Your Comments & Review (Optional)'}
+                                </label>
+                                <textarea
+                                    value={userRatingReview}
+                                    onChange={(e) => setUserRatingReview(e.target.value)}
+                                    rows={4}
+                                    className="w-full p-3.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm leading-relaxed"
+                                    placeholder={isRTL ? 'اكتب ملاحظاتك المفيدة حول أسلوب الشرح، فائدة المحتوى، وتجربتك...' : 'Write your feedback on content quality and instructor explanation...'}
+                                />
+                            </div>
+
+                            {/* Moderation Notice */}
+                            <div className="mb-6 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2.5">
+                                <span className="text-base">🛡️</span>
+                                <span>
+                                    {isRTL 
+                                        ? 'ملاحظة: لضمان جودة ومصداقية التقييمات، سيتم مراجعة تقييمك واعتماده من قبل إدارة المنصة قبل ظهوره في صفحة الدورة.' 
+                                        : 'Note: To ensure quality and credibility, your review will be reviewed and approved by the administration before appearing on the course page.'}
+                                </span>
+                            </div>
+
+                            <div className="flex gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsRatingModalOpen(false)}
+                                    disabled={isSubmittingRating}
+                                    className="flex-1 py-3 px-4 border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition text-sm cursor-pointer"
+                                >
+                                    {isRTL ? 'إلغاء' : 'Cancel'}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleRatingSubmit}
+                                    disabled={isSubmittingRating || !userRatingScore}
+                                    className="flex-1 py-3 px-4 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl disabled:opacity-40 disabled:cursor-not-allowed transition text-sm shadow-md shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer"
+                                >
+                                    {isSubmittingRating ? (
+                                        <>
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                            <span>{isRTL ? 'جاري الإرسال...' : 'Submitting...'}</span>
+                                        </>
+                                    ) : (
+                                        <span>{myExistingRating ? (isRTL ? 'تحديث التقييم' : 'Update Review') : (isRTL ? 'إرسال التقييم' : 'Submit Review')}</span>
+                                    )}
+                                </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 };

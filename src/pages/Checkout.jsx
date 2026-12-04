@@ -298,19 +298,65 @@ const Checkout = () => {
                                             {isRTL ? 'جميع طرق الدفع والتقسيط عبر تابي (Tabby) وتمارا (Tamara) متاحة الآن!' : 'All Payment & Installment Options (Tabby & Tamara) are Now Live!'}
                                         </h4>
                                         <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                                            {isRTL ? '4 دفعات ميسرة' : '4 Easy Payments'}
+                                            {isRTL ? 'دفع فوري وتقسيط' : 'Instant & Installments'}
                                         </span>
                                     </div>
                                     <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
                                         {isRTL 
-                                            ? 'اختر الطريقة الأنسب لك: ادفع فورياً بالبطاقة البنكية (مدى/فيزا/ماستركارد)، أو قسّم مشترياتك على 4 دفعات شهرية عبر تابي أو تمارا.' 
-                                            : 'Choose what suits you best: pay immediately with card (Mada/Visa/Mastercard), or split into installments via Tabby or Tamara.'}
+                                            ? 'اختر الطريقة الأنسب لك: ادفع فورياً عبر Apple Pay أو البطاقة البنكية (مدى/فيزا/ماستركارد)، أو قسّم مشترياتك عبر تابي أو تمارا.' 
+                                            : 'Choose what suits you best: pay instantly via Apple Pay or card (Mada/Visa/Mastercard), or split into installments via Tabby or Tamara.'}
                                     </p>
                                 </div>
                             </div>
 
-                            {/* 3 Payment Options */}
+                            {/* 4 Payment Options */}
                             <div className="grid gap-3.5">
+                                {/* Apple Pay via Paymob - ACTIVE */}
+                                <label 
+                                    className={`relative flex items-start gap-4 p-4 sm:p-5 rounded-2xl border-2 transition-all cursor-pointer ${
+                                        paymentMethod === 'apple_pay'
+                                            ? 'border-black dark:border-white bg-slate-50 dark:bg-slate-800/60 shadow-md ring-2 ring-black/10 dark:ring-white/10'
+                                            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900'
+                                    }`}
+                                >
+                                    <input 
+                                        type="radio" 
+                                        name="paymentMethod" 
+                                        value="apple_pay" 
+                                        checked={paymentMethod === 'apple_pay'}
+                                        onChange={() => setPaymentMethod('apple_pay')}
+                                        className="mt-1 w-4 h-4 text-black focus:ring-black cursor-pointer"
+                                    />
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <span className="font-bold text-slate-900 dark:text-white text-base">
+                                                    Apple Pay
+                                                </span>
+                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black text-white dark:bg-white dark:text-black">
+                                                    {isRTL ? 'نقرة واحدة' : '1-Click'}
+                                                </span>
+                                            </div>
+
+                                            {/* Official Apple Pay Badge */}
+                                            <div className="flex items-center">
+                                                <div className="h-7 px-2.5 bg-black text-white rounded-md flex items-center justify-center font-bold text-xs tracking-tight shadow-sm">
+                                                    <svg className="w-3.5 h-3.5 mr-1 fill-current" viewBox="0 0 170 170">
+                                                        <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.7-3.04-7.58-7.77-11.65-14.18-5.99-9.46-10.77-20.29-14.34-32.48-3.57-12.2-5.36-23.83-5.36-34.9 0-14.36 3.47-26.68 10.41-36.96 6.94-10.28 15.86-15.54 26.77-15.77 4.13 0 9.07 1.13 14.82 3.41 5.75 2.27 9.4 3.46 10.95 3.56 1.96 0 5.86-1.25 11.71-3.76 5.85-2.5 10.82-3.68 14.92-3.53 11.21.57 20.35 4.54 27.42 11.91-9.78 5.88-14.57 14.24-14.37 25.07.2 9.04 3.74 16.59 10.63 22.65 6.89 6.06 14.88 9.38 23.97 9.96-2.07 6.1-4.46 12.33-7.17 18.68zM119.22 31.84c0-7.18 2.61-13.79 7.82-19.82 5.21-6.03 11.61-9.69 19.2-10.97.1 1.13.16 2.05.16 2.76 0 7.07-2.73 13.84-8.19 20.31-5.46 6.47-11.77 10.05-18.93 10.73-.06-.82-.06-1.82-.06-3.01z"/>
+                                                    </svg>
+                                                    <span>Pay</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                            {isRTL 
+                                                ? 'ادفع بسرعة وأمان عبر Apple Pay باستخدام Face ID أو Touch ID وبطاقاتك المحفوظة'
+                                                : 'Fast and secure checkout with Apple Pay using Touch ID or Face ID'}
+                                        </p>
+                                    </div>
+                                </label>
+
                                 {/* 1. Paymob (Cards / Mada / Visa / Mastercard) - ACTIVE */}
                                 <label 
                                     className={`relative flex items-start gap-4 p-4 sm:p-5 rounded-2xl border-2 transition-all cursor-pointer ${
@@ -746,6 +792,8 @@ const Checkout = () => {
                                     className={`w-full py-4 rounded-2xl font-extrabold text-base transition-all duration-200 flex items-center justify-center gap-2 shadow-lg ${
                                         isProcessingPayment || cartItems.length === 0 
                                             ? 'bg-slate-300 dark:bg-slate-800 text-slate-500 cursor-not-allowed shadow-none' 
+                                            : paymentMethod === 'apple_pay'
+                                            ? 'bg-black hover:bg-neutral-900 text-white shadow-slate-900/25 hover:scale-[1.01] active:scale-[0.99]'
                                             : paymentMethod === 'tamara'
                                             ? 'bg-gradient-to-r from-[#FF5C39] to-[#FF8C38] hover:from-[#e54e2d] hover:to-[#ea7d29] text-white shadow-orange-500/25 hover:scale-[1.01] active:scale-[0.99]'
                                             : paymentMethod === 'tabby'
@@ -762,7 +810,9 @@ const Checkout = () => {
                                         <>
                                             <Lock className="w-4 h-4" />
                                             <span>
-                                                {paymentMethod === 'tabby'
+                                                {paymentMethod === 'apple_pay'
+                                                    ? (isRTL ? `الدفع بواسطة Apple Pay (${totalWithTax.toFixed(2)} ر.س)` : `Pay with Apple Pay (${totalWithTax.toFixed(2)} SAR)`)
+                                                    : paymentMethod === 'tabby'
                                                     ? (isRTL ? 'المتابعة مع تابي' : 'Pay with Tabby')
                                                     : paymentMethod === 'tamara'
                                                     ? (isRTL ? `المتابعة مع تمارا (${installmentAmount} ر.س / شهرياً)` : `Pay with Tamara (${installmentAmount} SAR / mo)`)

@@ -271,6 +271,11 @@ export const courseService = {
         return response.data;
     },
 
+    cloneCourse: async (courseId, data = {}) => {
+        const response = await api.post(`/instructor/course/courses/${courseId}/clone`, data);
+        return response.data;
+    },
+
     getTopRunningCourses: async (params = {}) => {
         const response = await api.get('/courses/top/running', { params });
         return response.data;
@@ -294,6 +299,11 @@ export const courseService = {
 export const instructorService = {
     getInstructorCourses: async (params = {}) => {
         const response = await api.get('/instructor/course/courses', { params });
+        return response.data;
+    },
+
+    cloneCourse: async (courseId, data = {}) => {
+        const response = await api.post(`/instructor/course/courses/${courseId}/clone`, data);
         return response.data;
     },
 
@@ -840,6 +850,11 @@ export const adminService = {
         return response.data;
     },
 
+    cloneCourse: async (courseId, data = {}) => {
+        const response = await api.post(`/admin/courses/${courseId}/clone`, data);
+        return response.data;
+    },
+
     updateCourseStatus: async (courseId, statusData) => {
         const response = await api.put(`/admin/courses/${courseId}/status`, statusData);
         return response.data;
@@ -938,6 +953,12 @@ export const adminService = {
 
     getCourseEnrollmentCount: async (courseId) => {
         const response = await api.get(`/courses/${courseId}/enrollment-count`);
+        return response.data;
+    },
+
+    // Accounting Sheet (شيت الحسابات)
+    getAccountingSheet: async (params = {}) => {
+        const response = await api.get('/admin/accounting-sheet', { params });
         return response.data;
     },
 
@@ -1393,6 +1414,138 @@ export const analyticsService = {
         } catch (err) {
             // Silently ignore to not interrupt user navigation
         }
+    }
+};
+
+// ==================== Blog Services ====================
+export const blogService = {
+    // Get public blog posts with filtering, search, pagination
+    getPosts: async (params = {}) => {
+        const response = await api.get('/blog', { params });
+        return response.data;
+    },
+
+    // Get public blog post by SEO slug
+    getPostBySlug: async (slug) => {
+        const response = await api.get(`/blog/${encodeURIComponent(slug)}`);
+        return response.data;
+    },
+
+    // Get list of blog categories
+    getCategories: async () => {
+        const response = await api.get('/blog/categories');
+        return response.data;
+    }
+};
+
+// ==================== Admin Blog Services ====================
+export const adminBlogService = {
+    // Get all posts for admin table with stats
+    getPosts: async (params = {}) => {
+        const response = await api.get('/blog/admin/posts', { params });
+        return response.data;
+    },
+
+    // Get single post by ID for editing
+    getPostById: async (id) => {
+        const response = await api.get(`/blog/admin/posts/${id}`);
+        return response.data;
+    },
+
+    // Create a new blog post
+    createPost: async (postData) => {
+        const response = await api.post('/blog/admin/posts', postData);
+        return response.data;
+    },
+
+    // Update existing post
+    updatePost: async (id, postData) => {
+        const response = await api.put(`/blog/admin/posts/${id}`, postData);
+        return response.data;
+    },
+
+    // Delete post
+    deletePost: async (id) => {
+        const response = await api.delete(`/blog/admin/posts/${id}`);
+        return response.data;
+    },
+
+    // Toggle publish status (draft <-> published)
+    toggleStatus: async (id, status) => {
+        const response = await api.patch(`/blog/admin/posts/${id}/status`, { status });
+        return response.data;
+    }
+};
+
+// ==================== Admin Course Review Services ====================
+export const adminReviewService = {
+    // Get all reviews with status filters, search and pagination
+    getAllReviews: async (params = {}) => {
+        const response = await api.get('/admin/reviews', { params });
+        return response.data;
+    },
+
+    // Update review status (approved / rejected / pending)
+    updateReviewStatus: async (courseId, ratingId, status) => {
+        const response = await api.patch(`/admin/reviews/${courseId}/${ratingId}/status`, { status });
+        return response.data;
+    },
+
+    // Delete review
+    deleteReview: async (courseId, ratingId) => {
+        const response = await api.delete(`/admin/reviews/${courseId}/${ratingId}`);
+        return response.data;
+    }
+};
+
+// ==================== Discount Campaign Services ====================
+export const discountService = {
+    // Get all discount campaigns (Admin)
+    getAllDiscounts: async (params = {}) => {
+        const response = await api.get('/admin/discounts', { params });
+        return response.data;
+    },
+
+    // Get single discount campaign by ID (Admin)
+    getDiscountById: async (id) => {
+        const response = await api.get(`/admin/discounts/${id}`);
+        return response.data;
+    },
+
+    // Preview discount calculation on target courses (Admin)
+    previewDiscount: async (params = {}) => {
+        const response = await api.get('/admin/discounts/preview', { params });
+        return response.data;
+    },
+
+    // Create new discount campaign (Admin)
+    createDiscount: async (data) => {
+        const response = await api.post('/admin/discounts', data);
+        return response.data;
+    },
+
+    // Update existing discount campaign (Admin)
+    updateDiscount: async (id, data) => {
+        const response = await api.put(`/admin/discounts/${id}`, data);
+        return response.data;
+    },
+
+    // Delete discount campaign and revert course prices (Admin)
+    deleteDiscount: async (id) => {
+        const response = await api.delete(`/admin/discounts/${id}`);
+        return response.data;
+    },
+
+    // Toggle discount status pause/resume (Admin)
+    toggleDiscount: async (id) => {
+        const response = await api.patch(`/admin/discounts/${id}/toggle`);
+        return response.data;
+    },
+
+    // Public: get active discounts for banners & promotion tags
+    getActiveDiscounts: async () => {
+        const response = await api.get('/discounts/public/active');
+        return response.data;
     }
 };
 

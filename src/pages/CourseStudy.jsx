@@ -877,16 +877,32 @@ const CourseStudy = () => {
                                             animate={{ height: 'auto', opacity: 1 }}
                                             exit={{ height: 0, opacity: 0 }}
                                             transition={{ duration: 0.2 }}
-                                            className="overflow-hidden pt-4 mt-3 border-t border-blue-100"
+                                            className="overflow-hidden pt-4 mt-3 border-t border-blue-100 space-y-4"
                                         >
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                                {studyData.course.additionalFiles.map((file, index) => (
-                                                    <FileDownloadRow
-                                                        key={`course-file-${file.url}-${index}`}
-                                                        file={file}
-                                                    />
-                                                ))}
-                                            </div>
+                                            {Object.entries(
+                                                (studyData.course.additionalFiles || []).reduce((acc, file) => {
+                                                    const sec = file.section || 'الملفات العامة للدورة';
+                                                    if (!acc[sec]) acc[sec] = [];
+                                                    acc[sec].push(file);
+                                                    return acc;
+                                                }, {})
+                                            ).map(([sectionName, filesInSec]) => (
+                                                <div key={sectionName} className="space-y-2">
+                                                    <div className="flex items-center gap-2 text-xs font-bold text-slate-700 bg-white/80 px-3 py-1.5 rounded-xl border border-blue-100">
+                                                        <FolderDown className="w-4 h-4 text-[#004C97]" />
+                                                        <span>{sectionName}</span>
+                                                        <span className="text-[10px] text-slate-400">({filesInSec.length})</span>
+                                                    </div>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                        {filesInSec.map((file, index) => (
+                                                            <FileDownloadRow
+                                                                key={`course-file-${file.url}-${index}`}
+                                                                file={file}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            ))}
                                         </motion.div>
                                     )}
                                 </AnimatePresence>
@@ -966,6 +982,49 @@ const CourseStudy = () => {
                                                         </span>
                                                     </button>
                                                 </div>
+                                            </div>
+                                        </div>
+                                    ) : Array.isArray(currentContent.files) && currentContent.files.length > 0 ? (
+                                        <div className="p-6 sm:p-8 bg-gradient-to-br from-blue-50/70 to-slate-50 border border-blue-200/80 rounded-3xl shadow-sm space-y-6">
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-blue-100">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-12 h-12 rounded-2xl bg-[#004C97] text-white flex items-center justify-center shadow-md shadow-blue-900/10 shrink-0">
+                                                        <FileText className="w-6 h-6" />
+                                                    </div>
+                                                    <div>
+                                                        <h3 className="text-base sm:text-lg font-black text-slate-900">
+                                                            {t('course.study.documentLectureTitle', 'محتوى الدرس: ملفات ومستندات دراسية')}
+                                                        </h3>
+                                                        <p className="text-xs text-slate-500 mt-0.5">
+                                                            {currentContent.files.length} {currentContent.files.length === 1 ? 'ملف تعليمي متاح للاطلاع والتحميل' : 'ملفات تعليمية متاحة للاطلاع والتحميل'}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <button
+                                                    onClick={() => handleToggleComplete(currentContent._id)}
+                                                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-xs self-start sm:self-center ${
+                                                        currentContent.isCompleted
+                                                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                                            : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'
+                                                    }`}
+                                                >
+                                                    <CheckCircle2 className="w-4 h-4" />
+                                                    <span>
+                                                        {currentContent.isCompleted 
+                                                            ? t('course.study.completed', 'تمت القراءة والإكمال ✓') 
+                                                            : t('course.study.markCompleteBtn', 'وضع علامة إكمال')}
+                                                    </span>
+                                                </button>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                {currentContent.files.map((file, index) => (
+                                                    <FileDownloadRow
+                                                        key={`study-main-file-${file.url}-${index}`}
+                                                        file={file}
+                                                    />
+                                                ))}
                                             </div>
                                         </div>
                                     ) : (

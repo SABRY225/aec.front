@@ -15,7 +15,7 @@ const PaymentProcess = () => {
   useEffect(() => {
     const processPayment = async () => {
       try {
-        let orderId = searchParams.get('order_id') || searchParams.get('merchant_order_id');
+        let orderId = searchParams.get('order_id') || searchParams.get('merchant_order_id') || searchParams.get('order');
         
         if (!orderId) {
           orderId = localStorage.getItem('pendingOrderId');

@@ -28,8 +28,11 @@ import {
     SlidersHorizontal,
     X,
     RotateCcw,
-    Tag
+    Tag,
+    Copy,
+    ArrowUpDown
 } from 'lucide-react';
+import CloneCourseModal from '../../components/shared/CloneCourseModal';
 
 const PAGE_SIZE_OPTIONS = [25, 50, 75, 100];
 
@@ -52,10 +55,12 @@ const InstructorCourses = () => {
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
     const [selectedSubCategory, setSelectedSubCategory] = useState('all');
+    const [sortBy, setSortBy] = useState('newest');
     const [pageSize, setPageSize] = useState(25);
     const [page, setPage] = useState(1);
     const [pagination, setPagination] = useState({ total: 0, pages: 1, page: 1, limit: 25 });
     const [stats, setStats] = useState({ total: 0, approved: 0, pending: 0 });
+    const [cloningCourse, setCloningCourse] = useState(null);
     const cacheRef = useRef({});
 
     // Debounce search input to avoid overwhelming the server
@@ -68,7 +73,7 @@ const InstructorCourses = () => {
 
     // Fetch courses from server with active filters
     const fetchInstructorCourses = useCallback(async (force = false) => {
-        const cacheKey = `${page}_${pageSize}_${activeFilter}_${selectedCategory}_${selectedSubCategory}_${debouncedSearch}`;
+        const cacheKey = `${page}_${pageSize}_${activeFilter}_${selectedCategory}_${selectedSubCategory}_${sortBy}_${debouncedSearch}`;
         const cached = cacheRef.current[cacheKey];
         const isFresh = cached && (Date.now() - cached.timestamp < 30000); // 30s cache TTL
 
@@ -90,6 +95,7 @@ const InstructorCourses = () => {
                 status: activeFilter !== 'all' ? activeFilter : undefined,
                 category: selectedCategory !== 'all' ? selectedCategory : undefined,
                 subCategory: selectedSubCategory !== 'all' ? selectedSubCategory : undefined,
+                sortBy,
                 search: debouncedSearch || undefined
             };
 
@@ -120,7 +126,7 @@ const InstructorCourses = () => {
         } finally {
             setLoading(false);
         }
-    }, [page, pageSize, activeFilter, selectedCategory, selectedSubCategory, debouncedSearch, t]);
+    }, [page, pageSize, activeFilter, selectedCategory, selectedSubCategory, sortBy, debouncedSearch, t]);
 
     useEffect(() => {
         fetchInstructorCourses();
@@ -165,6 +171,7 @@ const InstructorCourses = () => {
         setSelectedCategory('all');
         setSelectedSubCategory('all');
         setActiveFilter('all');
+        setSortBy('newest');
         setPageSize(25);
         setPage(1);
     };
@@ -174,6 +181,7 @@ const InstructorCourses = () => {
         selectedCategory !== 'all' ||
         selectedSubCategory !== 'all' ||
         activeFilter !== 'all' ||
+        sortBy !== 'newest' ||
         pageSize !== 25;
 
     // Status Badge Helpers
@@ -325,7 +333,7 @@ const InstructorCourses = () => {
 
             {/* SEARCH & FILTERS PANEL */}
             <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                     
                     {/* 1. Search Input */}
                     <div className="relative">
@@ -392,7 +400,26 @@ const InstructorCourses = () => {
                         </select>
                     </div>
 
-                    {/* 4. Page Size / Limit Filter (25, 50, 75, 100) */}
+                    {/* 4. Sort Order Filter (الأحدث إلى الأقدم والعكس) */}
+                    <div className="relative">
+                        <ArrowUpDown className={`w-4 h-4 absolute top-1/2 -translate-y-1/2 ${isRTL ? 'right-3.5' : 'left-3.5'} text-slate-400 pointer-events-none`} />
+                        <select
+                            value={sortBy}
+                            onChange={(e) => {
+                                setSortBy(e.target.value);
+                                setPage(1);
+                            }}
+                            className={`w-full ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2.5 text-xs sm:text-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition cursor-pointer appearance-none shadow-2xs`}
+                        >
+                            <option value="newest">{isRTL ? 'الأحدث إضافتاً' : 'Newest'}</option>
+                            <option value="oldest">{isRTL ? 'الأقدم إضافتاً' : 'Oldest'}</option>
+                            <option value="priceHigh">{isRTL ? 'السعر: الأغلى' : 'Price: High to Low'}</option>
+                            <option value="priceLow">{isRTL ? 'السعر: الأرخص' : 'Price: Low to High'}</option>
+                            <option value="title">{isRTL ? 'العنوان (أ-ي)' : 'Title (A-Z)'}</option>
+                        </select>
+                    </div>
+
+                    {/* 5. Page Size / Limit Filter (25, 50, 75, 100) */}
                     <div className="relative">
                         <SlidersHorizontal className={`w-4 h-4 absolute top-1/2 -translate-y-1/2 ${isRTL ? 'right-3.5' : 'left-3.5'} text-slate-400 pointer-events-none`} />
                         <select
@@ -586,6 +613,15 @@ const InstructorCourses = () => {
                                         >
                                             <Eye className="w-4 h-4" />
                                         </Link>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => setCloningCourse(course)}
+                                            className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer"
+                                            title={t('instructor.courses.clone', isRTL ? 'استنساخ الدورة ومحتوياتها بالكامل' : 'Clone Course')}
+                                        >
+                                            <Copy className="w-4 h-4" />
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -659,6 +695,14 @@ const InstructorCourses = () => {
                 </div>
             )}
 
+            {/* Clone Course Modal */}
+            <CloneCourseModal
+                isOpen={!!cloningCourse}
+                onClose={() => setCloningCourse(null)}
+                course={cloningCourse}
+                onSuccess={() => fetchInstructorCourses(true)}
+                userRole="instructor"
+            />
         </div>
     );
 };

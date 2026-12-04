@@ -1,16 +1,16 @@
 ✅ Bunny
-Engkhalidghazi@gmail.com
-AEC@kh25102025
+aec.trining.academy@gmail.com
+AEC@kh25102025 
 
 ✅ namecheap
-drabdallah724@gmail.com
-AECKH@gh2510
+aec.trining.academy@gmail.com
+AECKH@gh2510   -  AEC2025 
 
 ✅ Dnet
-manasa2024elshamel@gmail.com
-Gha995$%@
+aec.trining.academy@gmail.com
+AECKH@gh2510
 
-✅ Paymob
+✅ Paymob   ()
 +966 54 009 8736
 KH@gh2510
 

@@ -10,6 +10,7 @@ import {
     Trash2, 
     Eye, 
     Star,
+    Copy,
     Layers,
     User,
     Sparkles,
@@ -21,6 +22,7 @@ const AdminCourseCard = ({
     onStatusChange, 
     onDelete, 
     onToggleFeatured,
+    onClone,
     viewMode = 'grid' 
 }) => {
     const { t } = useTranslation();
@@ -237,6 +239,16 @@ const AdminCourseCard = ({
                         <Pencil className="w-4 h-4" />
                     </Link>
 
+                    {/* Clone */}
+                    <button
+                        type="button"
+                        onClick={() => onClone && onClone(course)}
+                        title={t('admin.courses.clone', 'استنساخ الدورة بالكامل')}
+                        className="p-2 rounded-xl text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer"
+                    >
+                        <Copy className="w-4 h-4" />
+                    </button>
+
                     {/* Status Toggle */}
                     {course.status !== 'approved' && course.status !== 'published' ? (
                         <div className="flex items-center gap-1">
@@ -432,6 +444,14 @@ const AdminCourseCard = ({
                         >
                             <Pencil className="w-4 h-4" />
                         </Link>
+                        <button
+                            type="button"
+                            onClick={() => onClone && onClone(course)}
+                            title={t('admin.courses.clone', 'استنساخ الدورة بالكامل')}
+                            className="p-2 rounded-xl text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer"
+                        >
+                            <Copy className="w-4 h-4" />
+                        </button>
                     </div>
 
                     {/* Right Actions: Status, Feature, Delete */}

@@ -28,8 +28,11 @@ import {
     Key,
     Trash2,
     AlertTriangle,
-    Lock
+    Lock,
+    FileSpreadsheet
 } from 'lucide-react';
+import ExportExcelModal from '../../components/admin/ExportExcelModal';
+import { exportToCsvFile, formatExcelPhone, formatExcelDate } from '../../utils/excelExportHelper';
 
 const StudentManagement = () => {
     const { t, i18n } = useTranslation();
@@ -60,6 +63,102 @@ const StudentManagement = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [deleteTargetStudent, setDeleteTargetStudent] = useState(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
+
+    // Excel Export State
+    const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+
+    const handleExportExcel = async ({ period, startDate, endDate, monthName }) => {
+        try {
+            setExporting(true);
+            const params = {
+                page: 1,
+                limit: 10000,
+                search: debouncedSearch,
+                sortBy,
+                sortOrder,
+                export: true
+            };
+            if (startDate) params.startDate = startDate;
+            if (endDate) params.endDate = endDate;
+
+            const response = await adminService.getStudents(params);
+            const list = response?.students || response?.data?.students || (Array.isArray(response) ? response : []);
+
+            if (list.length === 0) {
+                toast.warning(t('common.noDataToExport', 'لا توجد بيانات طلاب مطابقة للفترة المحددة'));
+                setExporting(false);
+                return;
+            }
+
+            const headers = [
+                'اسم الطالب بالكامل',
+                'البريد الإلكتروني',
+                'رقم الهاتف',
+                'الدولة',
+                'المدينة',
+                'عدد الدورات المسجلة',
+                'إجمالي المبالغ المدفوعة (SAR)',
+                'الدورات المسجلة',
+                'تاريخ إنشاء الحساب'
+            ];
+
+            let totalSpentSum = 0;
+            let totalCoursesSum = 0;
+
+            const rows = list.map(student => {
+                const fullName = `${student.firstName || ''} ${student.lastName || ''}`.trim() || '—';
+                const email = student.email || '—';
+                const phone = student.phone || '—';
+                const country = student.country || '—';
+                const city = student.city || '—';
+                const enrollmentsCount = student.enrollmentCount || (student.courses || []).length || 0;
+                const totalSpent = Number(student.totalSpent || 0);
+                const coursesNames = (student.courses || []).map(c => c.title || 'دورة').join(' | ') || 'لا توجد دورات';
+                const joinedDate = formatExcelDate(student.createdAt, isRTL);
+
+                totalSpentSum += totalSpent;
+                totalCoursesSum += enrollmentsCount;
+
+                return [
+                    fullName,
+                    email,
+                    formatExcelPhone(phone),
+                    country,
+                    city,
+                    enrollmentsCount,
+                    totalSpent.toFixed(2),
+                    coursesNames,
+                    joinedDate
+                ];
+            });
+
+            const summaryRow = [
+                `الإجمالي الكلي (${list.length} طالب)`,
+                '',
+                '',
+                '',
+                '',
+                totalCoursesSum,
+                totalSpentSum.toFixed(2),
+                '',
+                ''
+            ];
+
+            const periodLabel = period === 'current_month' 
+                ? `الشهر_الحالي_${monthName || ''}` 
+                : (period === 'custom' ? `${startDate}_إلى_${endDate}` : 'كافة_الفترات');
+
+            exportToCsvFile(`بيانات_الطلاب_المسجلين_${periodLabel}`, headers, rows, summaryRow);
+            toast.success(t('common.exportSuccess', `تم تصدير ملف الإكسيل بنجاح (${list.length} طالب)`));
+            setIsExportModalOpen(false);
+        } catch (err) {
+            console.error('Export students error:', err);
+            toast.error(t('common.exportFailed', 'حدث خطأ أثناء تصدير بيانات الطلاب'));
+        } finally {
+            setExporting(false);
+        }
+    };
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -304,6 +403,16 @@ const StudentManagement = () => {
                             {totalStudents.toLocaleString()}
                         </span>
                     </div>
+
+                    <button
+                        onClick={() => setIsExportModalOpen(true)}
+                        disabled={exporting}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold text-xs shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+                        title="تصدير شيت إكسيل مع تحديد الفترة"
+                    >
+                        <FileSpreadsheet size={16} />
+                        <span className="hidden sm:inline">تصدير كـ Excel</span>
+                    </button>
 
                     <button
                         onClick={fetchStudents}
@@ -999,6 +1108,16 @@ const StudentManagement = () => {
                     </div>
                 </div>
             )}
+            {/* Export to Excel Modal */}
+            <ExportExcelModal
+                isOpen={isExportModalOpen}
+                onClose={() => setIsExportModalOpen(false)}
+                onExport={handleExportExcel}
+                isExporting={exporting}
+                title="تصدير بيانات الطلاب المسجلين"
+                subtitle="حدد الفترة الزمنية لتصدير سجلات الطلاب حسب تاريخ التسجيل"
+                recordCount={totalStudents}
+            />
         </div>
     );
 };

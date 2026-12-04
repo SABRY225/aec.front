@@ -28,9 +28,13 @@ import {
   ChevronDown,
   X,
   Users,
-  ShieldAlert
+  ShieldAlert,
+  ArrowUpDown
 } from 'lucide-react';
 import { adminCartService, couponService } from '../../services/new-api';
+import ExportExcelModal from '../../components/admin/ExportExcelModal';
+import { exportToCsvFile, formatExcelPhone, formatExcelDate } from '../../utils/excelExportHelper';
+import { FileSpreadsheet } from 'lucide-react';
 
 // Format phone with country code properly
 const formatFullPhone = (phone, phoneCode) => {
@@ -97,10 +101,128 @@ const AbandonedCarts = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Excel Export States
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportExcel = async ({ period, startDate, endDate, monthName }) => {
+    try {
+      setExporting(true);
+      let sortBy = 'updatedAt';
+      let order = 'desc';
+      if (sortFilter === 'oldest') {
+        sortBy = 'updatedAt';
+        order = 'asc';
+      } else if (sortFilter === 'value_high') {
+        sortBy = 'value';
+        order = 'desc';
+      } else if (sortFilter === 'value_low') {
+        sortBy = 'value';
+        order = 'asc';
+      }
+
+      const params = {
+        status: statusFilter,
+        userType: userTypeFilter,
+        search: search.trim(),
+        sortBy,
+        order,
+        page: 1,
+        limit: 5000,
+        export: true
+      };
+      if (startDate) params.startDate = startDate;
+      if (endDate) params.endDate = endDate;
+
+      const res = await adminCartService.getCarts(params);
+      const items = res?.carts || [];
+
+      if (items.length === 0) {
+        toast.warning(t('common.noDataToExport', 'لا توجد بيانات مطابقة للفترة المحددة لتصديرها'));
+        setExporting(false);
+        return;
+      }
+
+      const headers = [
+        'اسم العميل',
+        'البريد الإلكتروني',
+        'رقم الهاتف',
+        'نوع الحساب',
+        'عدد الدورات بالسلة',
+        'أسماء الدورات في السلة',
+        'إجمالي قيمة السلة (SAR)',
+        'حالة السلة',
+        'تاريخ آخر تعديل',
+        'رابط واتساب مباشر'
+      ];
+
+      let totalValueSum = 0;
+      let totalItemsSum = 0;
+
+      const rows = items.map(cart => {
+        const u = cart.user;
+        const name = u ? `${u.firstName || ''} ${u.lastName || ''}`.trim() : 'زائر (غير مسجل)';
+        const email = u?.email || '—';
+        const phone = formatFullPhone(u?.phone, u?.phoneCode);
+        const userTypeLabel = u ? 'مستخدم مسجل' : 'زائر';
+        const coursesNames = (cart.items || []).map(i => i.title || i.course?.title || 'دورة').join(' | ');
+        const itemsCount = cart.itemsCount || (cart.items || []).length;
+        const subtotal = Number(cart.subtotal || 0);
+        const statusLabel = cart.isAbandoned ? 'سلة متروكة (>24 ساعة)' : 'سلة نشطة حديثة';
+        const updatedAt = formatExcelDate(cart.updatedAt, isRTL);
+        const waDigits = getWhatsAppPhoneDigits(u?.phone, u?.phoneCode);
+        const waLink = waDigits ? `https://wa.me/${waDigits}` : '—';
+
+        totalValueSum += subtotal;
+        totalItemsSum += itemsCount;
+
+        return [
+          name,
+          email,
+          formatExcelPhone(phone),
+          userTypeLabel,
+          itemsCount,
+          coursesNames,
+          subtotal.toFixed(2),
+          statusLabel,
+          updatedAt,
+          waLink
+        ];
+      });
+
+      const summaryRow = [
+        `الإجمالي الكلي (${items.length} سلة)`,
+        '',
+        '',
+        '',
+        totalItemsSum,
+        '',
+        totalValueSum.toFixed(2),
+        '',
+        '',
+        ''
+      ];
+
+      const periodLabel = period === 'current_month' 
+        ? `الشهر_الحالي_${monthName || ''}` 
+        : (period === 'custom' ? `${startDate}_إلى_${endDate}` : 'كافة_الفترات');
+
+      exportToCsvFile(`سلات_الشراء_واستعادة_المبيعات_${periodLabel}`, headers, rows, summaryRow);
+      toast.success(t('common.exportSuccess', `تم تصدير ملف الإكسيل بنجاح (${items.length} سلة)`));
+      setIsExportModalOpen(false);
+    } catch (err) {
+      console.error('Export carts error:', err);
+      toast.error(t('common.exportFailed', 'حدث خطأ أثناء تصدير البيانات'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   // Filters
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'abandoned' | 'active'
   const [userTypeFilter, setUserTypeFilter] = useState('all'); // 'all' | 'registered' | 'guest'
+  const [sortFilter, setSortFilter] = useState('newest'); // 'newest' | 'oldest' | 'value_high' | 'value_low'
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -124,10 +246,25 @@ const AbandonedCarts = () => {
       if (isManualRefresh) setRefreshing(true);
       else setLoading(true);
 
+      let sortBy = 'updatedAt';
+      let order = 'desc';
+      if (sortFilter === 'oldest') {
+        sortBy = 'updatedAt';
+        order = 'asc';
+      } else if (sortFilter === 'value_high') {
+        sortBy = 'value';
+        order = 'desc';
+      } else if (sortFilter === 'value_low') {
+        sortBy = 'value';
+        order = 'asc';
+      }
+
       const params = {
         status: statusFilter,
         userType: userTypeFilter,
         search: search.trim(),
+        sortBy,
+        order,
         page,
         limit: 15
       };
@@ -166,7 +303,7 @@ const AbandonedCarts = () => {
 
   useEffect(() => {
     fetchCarts();
-  }, [statusFilter, userTypeFilter, page]);
+  }, [statusFilter, userTypeFilter, sortFilter, page]);
 
   // Handle Search submit / debounce
   const handleSearchSubmit = (e) => {
@@ -262,6 +399,16 @@ const AbandonedCarts = () => {
 
         {/* Action Controls */}
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsExportModalOpen(true)}
+            disabled={exporting}
+            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl shadow-sm transition-all text-sm font-semibold disabled:opacity-60 cursor-pointer"
+            title="تصدير شيت إكسيل مع تحديد الفترة"
+          >
+            <FileSpreadsheet size={16} />
+            <span>تصدير كـ Excel</span>
+          </button>
+
           <button
             onClick={() => fetchCarts(true)}
             disabled={refreshing}
@@ -493,6 +640,27 @@ const AbandonedCarts = () => {
               >
                 زوار
               </button>
+            </div>
+
+            {/* Sort Order Filter (الأحدث إلى الأقدم والعكس) */}
+            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+              <div className="flex items-center gap-1.5 px-2 text-slate-500 shrink-0">
+                <ArrowUpDown size={13} className="text-slate-400" />
+                <span className="text-xs font-semibold text-slate-500 hidden sm:inline">الترتيب:</span>
+              </div>
+              <select
+                value={sortFilter}
+                onChange={(e) => {
+                  setSortFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold py-1.5 px-2.5 rounded-lg border-0 shadow-sm cursor-pointer outline-none focus:ring-2 focus:ring-amber-500"
+              >
+                <option value="newest">الأحدث أولاً (الأحدث نشاطاً)</option>
+                <option value="oldest">الأقدم أولاً</option>
+                <option value="value_high">قيمة السلة: من الأعلى للأقل</option>
+                <option value="value_low">قيمة السلة: من الأقل للأعلى</option>
+              </select>
             </div>
           </div>
         </div>
@@ -864,6 +1032,16 @@ const AbandonedCarts = () => {
           </div>
         </div>
       )}
+      {/* Export to Excel Modal */}
+      <ExportExcelModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={handleExportExcel}
+        isExporting={exporting}
+        title="تصدير سلات الشراء واستعادة المبيعات"
+        subtitle="حدد الفترة الزمنية لتصدير سلات الشراء وحسابات العملاء"
+        recordCount={totalItems}
+      />
     </div>
   );
 };

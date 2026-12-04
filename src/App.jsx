@@ -35,6 +35,12 @@ import MyInstructorCourses from './pages/instructor/MyInstructorCourses';
 import CourseStudy from './pages/CourseStudy';
 import NotificationsPage from './pages/NotificationsPage';
 
+// Blog imports
+import BlogList from './pages/blog/BlogList';
+import BlogDetail from './pages/blog/BlogDetail';
+import BlogManagement from './pages/admin/BlogManagement';
+import BlogEditor from './pages/admin/BlogEditor';
+
 // Admin imports
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminDashboard from './pages/admin/Dashboard';
@@ -42,6 +48,7 @@ import InstructorManagement from './pages/admin/InstructorManagement';
 import ContactMessages from './pages/admin/ContactMessages';
 import AdvertisementManagement from './pages/admin/AdvertisementManagement';
 import CouponManagement from './pages/admin/CouponManagement';
+import DiscountManagement from './pages/admin/DiscountManagement';
 import CategoriesManagement from './components/admin/CategoriesManagement';
 import SubcategoriesManagement from './components/admin/SubcategoriesManagement';
 import StudentManagement from './pages/admin/StudentManagement';
@@ -52,6 +59,7 @@ import AdminReviews from './pages/admin/AdminReviews';
 import PageTracker from './components/common/PageTracker';
 import StaffManagement from './pages/admin/StaffManagement';
 import Payments from './pages/admin/Payments'; import Orders from './pages/admin/Orders';
+import AccountingSheet from './pages/admin/AccountingSheet';
 import AbandonedCarts from './pages/admin/AbandonedCarts';
 import Backups from './pages/admin/Backups';
 import AffiliateManagement from './pages/admin/AffiliateManagement';
@@ -187,6 +195,8 @@ const App = () => {
                           <Route path="/verify-certificate" element={<VerifyCertificate />} />
                           <Route path="/about" element={<AboutUs />} />
                           <Route path="/contact" element={<ContactUs />} />
+                          <Route path="/blog" element={<BlogList />} />
+                          <Route path="/blog/:slug" element={<BlogDetail />} />
                           <Route path="/faq" element={<FAQ />} />
                           <Route path="/terms" element={<Terms />} />
                           <Route path="/privacy" element={<Privacy />} />
@@ -238,6 +248,9 @@ const App = () => {
                         <Route path="notifications-setting" element={<AdminNotificationsSettings />} />
                         <Route path="instructors" element={<InstructorManagement />} />
                         <Route path="courses" element={<CourseManagement />} />
+                        <Route path="blog" element={<BlogManagement />} />
+                        <Route path="blog/create" element={<BlogEditor />} />
+                        <Route path="blog/edit/:id" element={<BlogEditor />} />
                         <Route path="courses/:id" element={<CourseDetail />} />
                         <Route path="courses/:id/edit" element={<CourseEdit />} />
                         <Route path="certificates" element={<CertificatesManagement />} />
@@ -248,6 +261,7 @@ const App = () => {
                         <Route path="students" element={<StudentManagement />} />
                         <Route path="advertisements" element={<AdvertisementManagement />} />
                         <Route path="coupons" element={<CouponManagement />} />
+                        <Route path="discounts" element={<DiscountManagement />} />
                         <Route path="affiliates" element={<AffiliateManagement />} />
                         <Route path="affiliates/create" element={<AffiliateForm />} />
                         <Route path="affiliates/:id/edit" element={<AffiliateForm />} />
@@ -256,6 +270,7 @@ const App = () => {
                         <Route path="manual-enrollment" element={<ManualEnrollment />} />
                         <Route path="enrollment-logs" element={<EnrollmentLogs />} />
                         <Route path="system-logs" element={<SystemLogs />} />
+                        <Route path="accounting-sheet" element={<AccountingSheet />} />
                         <Route path="payments" element={<Payments />} /> <Route path="orders" element={<Orders />} />
                         <Route path="abandoned-carts" element={<AbandonedCarts />} />
                         <Route path="backups" element={<Backups />} />

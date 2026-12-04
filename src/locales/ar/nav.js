@@ -1,5 +1,6 @@
 export default {
   nav: {
+    blog:"المدونة",
     header: {
       promo: {
         advertiseWithAec: '📢 أعلن مع AEC — واصل إلى آلاف المتعلمين!',
@@ -11,6 +12,7 @@ export default {
         aboutUs: 'من نحن',
         contact: 'تواصل معنا',
         explore: 'استكشف',
+
       },
       search: {
         placeholder: 'ابحث عن دورات أو مواضيع أو مهارات...',
