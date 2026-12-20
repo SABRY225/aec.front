@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { categoryService } from '../../../services/new-api';
 import RichTextEditor from '../../../components/RichTextEditor/RichTextEditor';
+import LinkedCoursesEditor from '../../../components/instructor/LinkedCoursesEditor';
 import { useFileUpload } from '../../../hooks/useFileUpload';
 import FileUpload from '../../../components/shared/FileUpload/FileUpload';
 import { useLanguage } from '../../../hooks/useLanguage';
@@ -1125,6 +1126,15 @@ const BasicInfoStep = ({ courseData, handleChange, onNext = null }) => {
                         showPreview={false}
                     />
                 </div>
+                {/* Linked Courses / Other Delivery Formats (Recorded / Online / Offline) */}
+                <LinkedCoursesEditor
+                    currentCourseId={courseData._id || courseData.id}
+                    currentCourseType={courseData.courseType}
+                    value={courseData.linkedCourses}
+                    onChange={(nextLinked) => handleChange('linkedCourses', nextLinked)}
+                    isRTL={isRTL}
+                />
+
             </div>
 
             {/* Next Step Action Button */}

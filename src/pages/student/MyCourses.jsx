@@ -555,6 +555,22 @@ const MyCourses = () => {
                                                     </div>
                                                 )}
 
+                                                {/* Watch Recorded Videos button for Onsite courses that have recorded videos */}
+                                                {normalizeCourseType(course.courseType) === 'onsite' && course.hasRecordedContent && (
+                                                    <Link
+                                                        to={`/student/course/${course.courseId}/study?view=recorded`}
+                                                        className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-[#004C97] hover:bg-[#071942] text-white transition-all shadow-sm"
+                                                    >
+                                                        <Video className="h-4 w-4" />
+                                                        <span>
+                                                            {t('student.myCourses.watchRecorded', {
+                                                                count: course.recordedVideosCount,
+                                                                defaultValue: `مشاهدة الفيديوهات المسجّلة (${course.recordedVideosCount || ''})`,
+                                                            })}
+                                                        </span>
+                                                    </Link>
+                                                )}
+
                                                 {/* Primary Study / View Action Button */}
                                                 <Link
                                                     to={`/student/course/${course.courseId}/study`}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import WhatsAppButton from '../../components/admin/WhatsAppButton';
 import { 
     CreditCard, Search, Filter, Eye, Trash2, CheckCircle, 
     XCircle, Clock, MoreVertical, Edit2, ChevronLeft, ChevronRight, Phone, Download, Loader2, BookOpen, Printer,
@@ -495,6 +496,13 @@ const Payments = () => {
                                                     >
                                                         {formatFullPhone(payment.userId.phone, payment.userId.phoneCode)}
                                                     </a>
+                                                    <WhatsAppButton
+                                                        phone={formatFullPhone(payment.userId.phone, payment.userId.phoneCode)}
+                                                        name={`${payment.userId?.firstName || ''} ${payment.userId?.lastName || ''}`.trim()}
+                                                        message={`مرحباً ${`${payment.userId?.firstName || ''} ${payment.userId?.lastName || ''}`.trim()}، نتواصل معك من أكاديمية AEC بخصوص عملية الدفع رقم ${payment.orderId || ''}.`}
+                                                        variant="icon"
+                                                        className="w-6 h-6"
+                                                    />
                                                 </div>
                                             )}
                                         </div>
@@ -656,6 +664,13 @@ const Payments = () => {
                                             >
                                                 {formatFullPhone(selectedPayment.userId.phone, selectedPayment.userId.phoneCode)}
                                             </a>
+                                            <WhatsAppButton
+                                                phone={formatFullPhone(selectedPayment.userId.phone, selectedPayment.userId.phoneCode)}
+                                                name={`${selectedPayment.userId?.firstName || ''} ${selectedPayment.userId?.lastName || ''}`.trim()}
+                                                message={`مرحباً ${`${selectedPayment.userId?.firstName || ''} ${selectedPayment.userId?.lastName || ''}`.trim()}، نتواصل معك من أكاديمية AEC بخصوص عملية الدفع رقم ${selectedPayment.orderId || ''}.`}
+                                                variant="compact"
+                                                className="ms-auto"
+                                            />
                                         </div>
                                     )}
                                 </div>

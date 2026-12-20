@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../../hooks/useLanguage';
 import { toast } from 'react-toastify';
 import { adminService } from '../../services/new-api';
+import WhatsAppButton from '../../components/admin/WhatsAppButton';
 import {
   UserPlus,
   Search,
@@ -685,6 +686,17 @@ const ManualEnrollment = () => {
                       <td className="p-4 align-top">
                         <div className="font-medium text-slate-900 dark:text-white">{log.student?.name || '-'}</div>
                         <div className="text-xs text-slate-500">{log.student?.email || '-'}</div>
+                        {log.student?.phone && (
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <span className="text-xs text-slate-500" dir="ltr">{log.student.phone}</span>
+                            <WhatsAppButton
+                              phone={log.student.phone}
+                              name={log.student?.name || ''}
+                              message={`مرحباً ${log.student?.name || ''}، نتواصل معك من أكاديمية AEC بخصوص دورة "${log.course?.title || ''}".`}
+                              variant="compact"
+                            />
+                          </div>
+                        )}
                       </td>
                       <td className="p-4 align-top">
                         <div className="font-medium text-slate-900 dark:text-white line-clamp-2">{log.course?.title || '-'}</div>

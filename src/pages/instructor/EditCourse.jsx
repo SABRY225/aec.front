@@ -71,6 +71,11 @@ const EditCourse = () => {
         duration: '',
         price: '',
         originalPrice: '',
+        linkedCourses: {
+            recorded: { course: '', price: '', url: '' },
+            live: { course: '', price: '', url: '' },
+            onsite: { course: '', price: '', url: '' },
+        },
         
         // Advanced Info (Step 2)
         thumbnail: null,
@@ -161,7 +166,8 @@ const EditCourse = () => {
                     endDate: data.endDate,
                     duration: data.duration,
                     price: data.price,
-                    originalPrice: data.originalPrice || null
+                    originalPrice: data.originalPrice || null,
+                    linkedCourses: data.linkedCourses
                 });
             } else if (activeStep === 1) {
                 // Update advanced info
@@ -260,6 +266,11 @@ const EditCourse = () => {
                 duration: response.duration || '',
                 price: response.price !== undefined ? response.price : '',
                 originalPrice: response.originalPrice || '',
+                linkedCourses: response.linkedCourses || {
+                    recorded: { course: '', price: '', url: '' },
+                    live: { course: '', price: '', url: '' },
+                    onsite: { course: '', price: '', url: '' },
+                },
                 
                 // Advanced Info (Step 2)
                 thumbnail: response.thumbnail || null,
@@ -322,7 +333,8 @@ const EditCourse = () => {
                     endDate: courseData.endDate,
                     duration: courseData.duration,
                     price: courseData.price,
-                    originalPrice: courseData.originalPrice || null
+                    originalPrice: courseData.originalPrice || null,
+                    linkedCourses: courseData.linkedCourses
                 });
                 toast.success(t('instructor.courseCreation.basicUpdated'));
             } else if (activeStep === 1) {

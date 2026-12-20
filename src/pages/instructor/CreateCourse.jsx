@@ -68,6 +68,11 @@ const CreateCourse = () => {
         duration: '',
         price: '',
         originalPrice: '',
+        linkedCourses: {
+            recorded: { course: '', price: '', url: '' },
+            live: { course: '', price: '', url: '' },
+            onsite: { course: '', price: '', url: '' },
+        },
 
         // Advanced Info (Step 2)
         thumbnail: null,
@@ -109,6 +114,11 @@ const CreateCourse = () => {
                 topics: response.topics || (response.topic ? [response.topic] : []),
                 brochure: response.brochure || null,
                 originalPrice: response.originalPrice || '',
+                linkedCourses: response.linkedCourses || {
+                    recorded: { course: '', price: '', url: '' },
+                    live: { course: '', price: '', url: '' },
+                    onsite: { course: '', price: '', url: '' },
+                },
                 language: response.language || '',
                 subtitleLanguage: response.subtitleLanguage || '',
                 courseLevel: response.courseLevel || '',
@@ -214,7 +224,8 @@ const CreateCourse = () => {
                         endDate: data.endDate,
                         duration: data.duration,
                         price: data.price,
-                        originalPrice: data.originalPrice
+                        originalPrice: data.originalPrice,
+                        linkedCourses: data.linkedCourses
                     });
                 }
             } else if (activeStep === 1 && courseId) {
@@ -325,7 +336,8 @@ const CreateCourse = () => {
                         endDate: courseData.endDate,
                         duration: courseData.duration,
                         price: courseData.price,
-                        originalPrice: courseData.originalPrice || null
+                        originalPrice: courseData.originalPrice || null,
+                        linkedCourses: courseData.linkedCourses
                     });
                     toast.success(t('instructor.courseCreation.basicUpdated'));
                 }

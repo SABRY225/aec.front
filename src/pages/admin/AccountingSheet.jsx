@@ -1,17 +1,22 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { adminService } from '../../services/new-api';
+import WhatsAppButton from '../../components/admin/WhatsAppButton';
 import { toast } from 'react-toastify';
 import { 
-    FileSpreadsheet, Download, RefreshCw, Search, Filter, 
-    Calendar, TrendingUp, DollarSign, Percent, ShieldCheck, 
+    FileSpreadsheet, Download, RefreshCw, Search,
+    Calendar, DollarSign, Percent, ShieldCheck,
     Users, Briefcase, Award, Building, CreditCard, ChevronDown, 
-    ChevronUp, Settings2, CheckCircle2, ArrowUpDown
+    ChevronUp, Settings2, CheckCircle2
 } from 'lucide-react';
-import LoadingNew from '../../components/shared/LoadingNew/LoadingNew';
+
+const toAmount = (value) => {
+    const amount = Number(value);
+    return Number.isFinite(amount) ? amount : 0;
+};
 
 const formatCurrency = (val) => {
-    const num = Number(val || 0);
+    const num = toAmount(val);
     return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
@@ -45,7 +50,7 @@ const getGatewayBadge = (gw) => {
 };
 
 const AccountingSheet = () => {
-    const { t, i18n } = useTranslation();
+    const { i18n } = useTranslation();
     const isRTL = !i18n?.language || i18n.language.startsWith('ar');
 
     // Filter states
@@ -73,18 +78,17 @@ const AccountingSheet = () => {
         rateTabbyTamara: 0.07   // 7%
     });
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async (customDateRange = {}) => {
         try {
             setLoading(true);
             const params = {
                 timeRange,
-                search: searchQuery,
                 gateway: gatewayFilter,
                 ...rates
             };
             if (timeRange === 'custom') {
-                if (customStartDate) params.startDate = customStartDate;
-                if (customEndDate) params.endDate = customEndDate;
+                if (customDateRange.startDate) params.startDate = customDateRange.startDate;
+                if (customDateRange.endDate) params.endDate = customDateRange.endDate;
             }
 
             const res = await adminService.getAccountingSheet(params);
@@ -99,16 +103,11 @@ const AccountingSheet = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [timeRange, gatewayFilter, rates]);
 
     useEffect(() => {
         fetchData();
-    }, [timeRange, gatewayFilter, rates]);
-
-    const handleSearchSubmit = (e) => {
-        e.preventDefault();
-        fetchData();
-    };
+    }, [fetchData]);
 
     const handleApplyCustomDates = () => {
         if (!customStartDate || !customEndDate) {
@@ -119,7 +118,7 @@ const AccountingSheet = () => {
             toast.error('تاريخ البداية لا يمكن أن يكون بعد تاريخ النهاية');
             return;
         }
-        fetchData();
+        fetchData({ startDate: customStartDate, endDate: customEndDate });
     };
 
     // Filtered transactions client-side if search query is typed live
@@ -138,29 +137,21 @@ const AccountingSheet = () => {
 
     // Recalculate summary if client-side search is applied
     const summary = useMemo(() => {
-        if (!transactions || transactions.length === 0) {
-            return data?.summary || {
-                totalPaid: 0, vat: 0, netAfterVat: 0, paymobFee: 0,
-                tabbyTamaraFee: 0, gatewayFees: 0, engAhmed: 0,
-                abuSalman: 0, instructors: 0, operations: 0,
-                platformNetProfit: 0, drAbdullah: 0
-            };
-        }
         return transactions.reduce((acc, it) => {
-            acc.subtotal += it.subtotal || 0;
-            acc.discountAmount += it.discountAmount || 0;
-            acc.totalPaid += it.totalPaid || 0;
-            acc.paymobFee += it.paymobFee || 0;
-            acc.tabbyTamaraFee += it.tabbyTamaraFee || 0;
-            acc.gatewayFees += (it.paymobFee || 0) + (it.tabbyTamaraFee || 0);
-            acc.vat += it.vat || 0;
-            acc.netAfterVat += it.netAfterVat || 0;
-            acc.engAhmed += it.engAhmed || 0;
-            acc.abuSalman += it.abuSalman || 0;
-            acc.instructors += it.instructors || 0;
-            acc.operations += it.operations || 0;
-            acc.platformNetProfit += it.platformNetProfit || 0;
-            acc.drAbdullah += it.drAbdullah || 0;
+            acc.subtotal += toAmount(it.subtotal);
+            acc.discountAmount += toAmount(it.discountAmount);
+            acc.totalPaid += toAmount(it.totalPaid);
+            acc.paymobFee += toAmount(it.paymobFee);
+            acc.tabbyTamaraFee += toAmount(it.tabbyTamaraFee);
+            acc.gatewayFees += toAmount(it.paymobFee) + toAmount(it.tabbyTamaraFee);
+            acc.vat += toAmount(it.vat);
+            acc.netAfterVat += toAmount(it.netAfterVat);
+            acc.engAhmed += toAmount(it.engAhmed);
+            acc.abuSalman += toAmount(it.abuSalman);
+            acc.instructors += toAmount(it.instructors);
+            acc.operations += toAmount(it.operations);
+            acc.platformNetProfit += toAmount(it.platformNetProfit);
+            acc.drAbdullah += toAmount(it.drAbdullah);
             return acc;
         }, {
             subtotal: 0, discountAmount: 0, totalPaid: 0, paymobFee: 0,
@@ -168,7 +159,7 @@ const AccountingSheet = () => {
             engAhmed: 0, abuSalman: 0, instructors: 0, operations: 0,
             platformNetProfit: 0, drAbdullah: 0
         });
-    }, [transactions, data]);
+    }, [transactions]);
 
     // Excel Export matching exact columns A to U of user sheet
     const handleExportExcel = () => {
@@ -337,7 +328,9 @@ const AccountingSheet = () => {
 
                     <button
                         type="button"
-                        onClick={fetchData}
+                        onClick={() => fetchData(timeRange === 'custom'
+                            ? { startDate: customStartDate, endDate: customEndDate }
+                            : {})}
                         disabled={loading}
                         className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                         title="تحديث البيانات"
@@ -474,7 +467,7 @@ const AccountingSheet = () => {
                                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
                         }`}
                     >
-                        الشهر الحالي (نوفمبر 2026)
+                        الشهر الحالي
                     </button>
                     <button
                         type="button"
@@ -485,7 +478,7 @@ const AccountingSheet = () => {
                                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
                         }`}
                     >
-                        الشهر السابق (أكتوبر 2026)
+                        الشهر السابق
                     </button>
                     <button
                         type="button"
@@ -496,7 +489,7 @@ const AccountingSheet = () => {
                                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
                         }`}
                     >
-                        هذا العام (2026)
+                        هذا العام
                     </button>
                     <button
                         type="button"
@@ -748,7 +741,7 @@ const AccountingSheet = () => {
                     <div className="p-16 text-center text-slate-400">
                         <FileSpreadsheet size={48} className="mx-auto mb-3 opacity-30" />
                         <p className="font-medium text-slate-600 dark:text-slate-300">لا توجد عمليات دفع أو تسجيل في هذه الفترة</p>
-                        <p className="text-xs text-slate-400 mt-1">جرّب تغيير الفترة الزمنية من الشريط أعلاه لعرض السجلات السابقة أو اختر "كافة الفترات"</p>
+                        <p className="text-xs text-slate-400 mt-1">جرّب تغيير الفترة الزمنية من الشريط أعلاه لعرض السجلات السابقة أو اختر &quot;كافة الفترات&quot;</p>
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
@@ -783,7 +776,20 @@ const AccountingSheet = () => {
                                             <div className="font-semibold text-slate-800 dark:text-white">{it.studentName}</div>
                                             <div className="text-[10px] text-slate-400">{it.email}</div>
                                         </td>
-                                        <td className="p-3.5 font-mono text-slate-600 dark:text-slate-300">{it.phone}</td>
+                                        <td className="p-3.5 font-mono text-slate-600 dark:text-slate-300">
+                                            <div className="flex items-center gap-1.5">
+                                                <span dir="ltr">{it.phone || '—'}</span>
+                                                {it.phone && it.phone !== '—' && (
+                                                    <WhatsAppButton
+                                                        phone={it.phone}
+                                                        name={it.studentName || ''}
+                                                        message={`مرحباً ${it.studentName || ''}، نتواصل معك من أكاديمية AEC بخصوص "${it.coursesTitle || ''}".`}
+                                                        variant="icon"
+                                                        className="w-6 h-6"
+                                                    />
+                                                )}
+                                            </div>
+                                        </td>
                                         <td className="p-3.5 max-w-xs truncate" title={it.coursesTitle}>
                                             <span className="font-medium text-slate-800 dark:text-slate-200">{it.coursesTitle}</span>
                                         </td>

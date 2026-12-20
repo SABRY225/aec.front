@@ -2,22 +2,22 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../../hooks/useLanguage';
 import { toast } from 'react-toastify';
-import { 
-    Mail, 
-    MailCheck, 
-    MailWarning, 
-    Calendar, 
-    TrendingUp, 
-    Trash2, 
-    Eye, 
-    Reply, 
-    Archive, 
-    Clock, 
-    User, 
-    Phone, 
-    Inbox, 
-    Search, 
-    RefreshCw, 
+import {
+    Mail,
+    MailCheck,
+    MailWarning,
+    Calendar,
+    TrendingUp,
+    Trash2,
+    Eye,
+    Reply,
+    Archive,
+    Clock,
+    User,
+    Phone,
+    Inbox,
+    Search,
+    RefreshCw,
     X,
     CheckCircle2,
     MessageSquare,
@@ -101,7 +101,7 @@ const ContactMessages = () => {
     const openMessageModal = (message) => {
         setSelectedMessage(message);
         setReplyText('');
-        setReplySubject(`الرد على استفسارك | أكاديمية تدريب الخبراء AEC`);
+        setReplySubject(`الرد على استفسارك | أكاديمية التعليم المتطور AEC`);
         setShowModal(true);
         if (message.status === 'unread') {
             handleStatusUpdate(message._id, 'read');
@@ -139,7 +139,7 @@ const ContactMessages = () => {
 
     const handleDelete = async (messageId) => {
         if (!window.confirm(t('admin.contactMessages.confirmDelete', 'هل أنت متأكد من حذف هذه الرسالة؟'))) return;
-        
+
         try {
             const response = await contactService.deleteMessage(messageId);
             if (response.success) {
@@ -272,21 +272,20 @@ const ContactMessages = () => {
             {/* Filter and Search Bar */}
             <div className="bg-white dark:bg-slate-950 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-4 items-center justify-between">
                 <div className="relative w-full sm:max-w-md">
-                    <Search 
-                        size={18} 
-                        className={`absolute top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none ${isRTL ? 'right-3.5' : 'left-3.5'}`} 
+                    <Search
+                        size={18}
+                        className={`absolute top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none ${isRTL ? 'right-3.5' : 'left-3.5'}`}
                     />
                     <input
                         type="text"
                         placeholder={t('admin.contactMessages.searchPlaceholder', 'ابحث باسم المرسل، البريد، أو نص الرسالة...')}
                         value={filters.search}
                         onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value, page: 1 }))}
-                        className={`w-full py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900 text-slate-800 dark:text-white outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 text-sm transition-all ${
-                            isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'
-                        }`}
+                        className={`w-full py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900 text-slate-800 dark:text-white outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 text-sm transition-all ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'
+                            }`}
                     />
                     {filters.search && (
-                        <button 
+                        <button
                             onClick={() => setFilters(prev => ({ ...prev, search: '', page: 1 }))}
                             className={`absolute top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 ${isRTL ? 'left-3' : 'right-3'}`}
                         >
@@ -368,21 +367,19 @@ const ContactMessages = () => {
                                 messages.map((message) => {
                                     const badge = getStatusBadge(message.status);
                                     return (
-                                        <tr 
-                                            key={message._id} 
-                                            className={`hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors cursor-pointer group ${
-                                                message.status === 'unread' ? 'bg-indigo-50/20 dark:bg-indigo-950/10 font-medium' : ''
-                                            }`}
+                                        <tr
+                                            key={message._id}
+                                            className={`hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors cursor-pointer group ${message.status === 'unread' ? 'bg-indigo-50/20 dark:bg-indigo-950/10 font-medium' : ''
+                                                }`}
                                             onClick={() => openMessageModal(message)}
                                         >
                                             {/* Sender Info */}
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
-                                                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center text-xs font-bold shadow-sm flex-shrink-0 ${
-                                                        message.status === 'unread' 
-                                                            ? 'bg-indigo-600 text-white' 
+                                                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center text-xs font-bold shadow-sm flex-shrink-0 ${message.status === 'unread'
+                                                            ? 'bg-indigo-600 text-white'
                                                             : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                                                    }`}>
+                                                        }`}>
                                                         {message.name?.slice(0, 2).toUpperCase() || 'U'}
                                                     </div>
                                                     <div className="min-w-0">
@@ -464,7 +461,7 @@ const ContactMessages = () => {
             {/* Message Detail Modal */}
             {showModal && selectedMessage && (
                 <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-                    <div 
+                    <div
                         className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl max-w-xl w-full max-h-[90vh] overflow-hidden flex flex-col"
                         dir={isRTL ? 'rtl' : 'ltr'}
                     >
@@ -504,7 +501,7 @@ const ContactMessages = () => {
                                 <div className="flex items-center gap-2 text-xs">
                                     <Mail size={15} className="text-blue-500 flex-shrink-0" />
                                     <span className="text-slate-400 font-medium">{t('admin.detailLabels.email', 'البريد الإلكتروني:')}</span>
-                                    <a 
+                                    <a
                                         href={`mailto:${selectedMessage.email}`}
                                         className="font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
                                     >
@@ -639,11 +636,10 @@ const ContactMessages = () => {
                                             key={id}
                                             onClick={() => handleStatusUpdate(selectedMessage._id, id)}
                                             disabled={updating || selectedMessage.status === id}
-                                            className={`px-3 py-1.5 text-xs font-semibold rounded-xl border flex items-center gap-1.5 transition-all ${
-                                                selectedMessage.status === id 
-                                                    ? 'opacity-40 cursor-not-allowed border-transparent bg-slate-100 dark:bg-slate-800 text-slate-400' 
+                                            className={`px-3 py-1.5 text-xs font-semibold rounded-xl border flex items-center gap-1.5 transition-all ${selectedMessage.status === id
+                                                    ? 'opacity-40 cursor-not-allowed border-transparent bg-slate-100 dark:bg-slate-800 text-slate-400'
                                                     : color
-                                            }`}
+                                                }`}
                                         >
                                             <Icon size={13} />
                                             <span>{label}</span>

@@ -114,23 +114,25 @@ const Analytics = () => {
             className="space-y-8 p-4 lg:p-8 max-w-7xl mx-auto"
         >
             {/* ---------------- HEADER ---------------- */}
-            <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-5">
-                    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-2xl shadow-inner shrink-0">
+            <motion.div variants={itemVariants} className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-gradient-to-l from-blue-600 via-indigo-600 to-violet-700 text-white p-6 sm:p-8 rounded-3xl shadow-lg shadow-blue-500/15">
+                <div className="absolute -left-16 -top-16 w-56 h-56 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="relative flex items-center gap-5">
+                    <div className="p-4 bg-white/15 backdrop-blur-md text-white rounded-2xl border border-white/20 shadow-inner shrink-0">
                         <Activity size={32} />
                     </div>
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">التحليلات والإحصائيات</h1>
-                        <p className="text-slate-500 dark:text-slate-400 text-sm mt-1.5 font-medium">نظرة عامة على أداء المنصة ونمو المستخدمين.</p>
+                        <h1 className="text-2xl sm:text-3xl font-black tracking-tight">التحليلات والإحصائيات</h1>
+                        <p className="text-blue-100 text-sm mt-1.5 font-medium">نظرة عامة شاملة على أداء المنصة ونمو المستخدمين</p>
                     </div>
                 </div>
                 
                 <button 
                     onClick={fetchAnalytics}
-                    className="p-3.5 text-slate-500 hover:text-white bg-slate-50 hover:bg-blue-600 dark:bg-slate-800 dark:hover:bg-blue-600 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all duration-300 group shrink-0"
+                    className="relative inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-blue-700 bg-white hover:bg-blue-50 rounded-2xl shadow-sm transition-all duration-300 group shrink-0 w-full sm:w-auto"
                     title="تحديث البيانات"
                 >
-                    <RefreshCw size={24} className="group-hover:rotate-180 transition-transform duration-700" />
+                    <RefreshCw size={18} className="group-hover:rotate-180 transition-transform duration-700" />
+                    <span>تحديث البيانات</span>
                 </button>
             </motion.div>
 
@@ -189,7 +191,7 @@ const Analytics = () => {
                         </h2>
                     </div>
                     
-                    <div className="h-72 flex items-end justify-between gap-2 sm:gap-4 flex-1 mt-4 relative z-10">
+                    <div className="h-72 flex items-end justify-between gap-2 sm:gap-4 mt-4 relative z-10">
                         
                         {/* Grid Lines Background */}
                         <div className="absolute inset-0 flex flex-col justify-between pointer-events-none pb-8 mt-8 z-0">
@@ -204,7 +206,7 @@ const Analytics = () => {
                                 return (
                                     <div key={idx} className="flex flex-col items-center flex-1 h-full justify-end group/bar relative z-10">
                                         
-                                        <div className="w-full flex-1 flex items-end justify-center relative mt-8">
+                                        <div className="w-full h-56 flex items-end justify-center relative mt-4">
                                             {/* Tooltip absolutely positioned at the top of the bar column */}
                                             <div className="absolute -top-10 opacity-0 group-hover/bar:opacity-100 transition-all duration-300 translate-y-4 group-hover/bar:translate-y-0 text-xs font-bold text-white bg-slate-800 dark:bg-slate-700 px-3 py-1.5 rounded-lg shadow-xl z-20 pointer-events-none whitespace-nowrap border border-slate-700 dark:border-slate-600 flex flex-col items-center">
                                                 <span className="text-blue-300 mb-0.5 text-[10px] uppercase tracking-wider block">{item.period}</span>

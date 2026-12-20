@@ -259,22 +259,23 @@ const PageAnalytics = () => {
     return (
         <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-8 font-arabic" dir={isRTL ? 'rtl' : 'ltr'}>
             {/* ---------------- Header ---------------- */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800">
-                <div className="flex items-start gap-4 sm:gap-5">
-                    <div className="p-4 bg-gradient-to-br from-blue-500 to-indigo-600 text-white rounded-2xl shadow-lg shadow-blue-500/20 shrink-0">
+            <div className="relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6 bg-gradient-to-l from-blue-600 via-indigo-600 to-violet-700 text-white p-6 sm:p-8 rounded-3xl shadow-lg shadow-blue-500/15">
+                <div className="absolute -left-16 -top-16 w-56 h-56 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="relative flex items-start gap-4 sm:gap-5">
+                    <div className="p-4 bg-white/15 backdrop-blur-md text-white rounded-2xl border border-white/20 shadow-inner shrink-0">
                         <TrendingUp size={32} />
                     </div>
                     <div>
-                        <div className="flex items-center gap-3">
-                            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
                                 {isRTL ? 'تتبع صفحات المستخدمين' : 'User Page Analytics'}
                             </h1>
-                            <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-xs font-bold rounded-full border border-emerald-200 dark:border-emerald-800">
-                                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span className="flex items-center gap-1.5 px-3 py-1 bg-white/15 backdrop-blur-md text-white text-xs font-bold rounded-full border border-white/20">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                                 {isRTL ? 'رصد مباشر' : 'Live Tracking'}
                             </span>
                         </div>
-                        <p className="text-slate-500 dark:text-slate-400 text-sm mt-1.5 font-medium">
+                        <p className="text-blue-100 text-sm mt-1.5 font-medium">
                             {isRTL
                                 ? 'تحليل شامل لأكثر الصفحات زيارة ونشاط الطلاب والزوار عبر النظام بالكامل.'
                                 : 'Comprehensive analysis of top visited pages and user traffic across the platform.'}
@@ -283,11 +284,11 @@ const PageAnalytics = () => {
                 </div>
 
                 {/* Actions & Refresh */}
-                <div className="flex items-center gap-3">
+                <div className="relative flex flex-wrap items-center gap-3">
                     <button
                         onClick={() => setIsExportModalOpen(true)}
                         disabled={exporting}
-                        className="px-5 py-3 text-sm font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-2xl shadow-sm transition-all duration-300 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                        className="px-5 py-3 text-sm font-bold bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl shadow-sm transition-all duration-300 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
                         title="تصدير شيت إكسيل مع تحديد الفترة"
                     >
                         <FileSpreadsheet size={18} />
@@ -297,12 +298,12 @@ const PageAnalytics = () => {
                     <button
                         onClick={() => fetchAnalytics(true)}
                         disabled={refreshing}
-                        className="px-5 py-3 text-sm font-bold text-slate-700 dark:text-slate-200 hover:text-white bg-slate-100 hover:bg-blue-600 dark:bg-slate-800 dark:hover:bg-blue-600 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all duration-300 flex items-center gap-2 group active:scale-95 disabled:opacity-50"
+                        className="px-5 py-3 text-sm font-bold text-blue-700 bg-white hover:bg-blue-50 rounded-2xl shadow-sm transition-all duration-300 flex items-center gap-2 group active:scale-95 disabled:opacity-50"
                         title={isRTL ? 'تحديث البيانات' : 'Refresh'}
                     >
                         <RefreshCw
                             size={18}
-                            className={`${refreshing ? 'animate-spin text-blue-500' : 'group-hover:rotate-180 transition-transform duration-700'}`}
+                            className={`${refreshing ? 'animate-spin text-blue-600' : 'group-hover:rotate-180 transition-transform duration-700'}`}
                         />
                         <span>{refreshing ? (isRTL ? 'جاري التحديث...' : 'Refreshing...') : (isRTL ? 'تحديث' : 'Refresh')}</span>
                     </button>
@@ -500,7 +501,8 @@ const PageAnalytics = () => {
                     </div>
 
                     {/* Chart Bars */}
-                    <div className="h-64 flex items-end justify-between gap-2 sm:gap-4 relative pt-8 pb-4">
+                    <div className="overflow-x-auto pb-2">
+                    <div className="h-64 min-w-[500px] flex items-end justify-between gap-1.5 sm:gap-2 relative pt-8 pb-4">
                         {data.trend && data.trend.length > 0 ? (
                             data.trend.map((point, idx) => {
                                 const heightPercent = Math.max(
@@ -544,6 +546,7 @@ const PageAnalytics = () => {
                                 </span>
                             </div>
                         )}
+                    </div>
                     </div>
                 </div>
 

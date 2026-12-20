@@ -928,18 +928,28 @@ const CoursePreview = () => {
                                                                 {section.lectures && section.lectures.map((lecture, lIdx) => {
                                                                     const previewUrl = lecture?.video?.url || lecture.videoUrl || '';
                                                                     const isPreview = lecture.preview && !!previewUrl;
+                                                                    const hasEnrolledAccess = isEnrolled || !!course.canAccessContent;
+                                                                    const canWatch = (hasEnrolledAccess && !!previewUrl) || isPreview;
 
                                                                     return (
                                                                         <div
                                                                             key={lecture._id || lIdx}
-                                                                            onClick={() => isPreview && openPreviewModal(previewUrl)}
-                                                                            className={`px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-sm transition ${isPreview
+                                                                            onClick={() => {
+                                                                                if (canWatch) {
+                                                                                    openPreviewModal(previewUrl);
+                                                                                } else if (hasEnrolledAccess) {
+                                                                                    handleContinueCourse();
+                                                                                }
+                                                                            }}
+                                                                            className={`px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-sm transition ${canWatch
                                                                                     ? 'bg-blue-50/50 hover:bg-blue-50 text-blue-900 cursor-pointer border border-blue-100'
-                                                                                    : 'hover:bg-slate-50 text-slate-700'
+                                                                                    : hasEnrolledAccess
+                                                                                        ? 'hover:bg-slate-50 text-slate-700 cursor-pointer'
+                                                                                        : 'hover:bg-slate-50 text-slate-700'
                                                                                 }`}
                                                                         >
                                                                             <div className="flex items-center gap-3 flex-1 min-w-0">
-                                                                                {isPreview ? (
+                                                                                {canWatch ? (
                                                                                     <div className="w-7 h-7 rounded-full bg-[#004C97] text-white flex items-center justify-center shrink-0">
                                                                                         <Play className="w-3.5 h-3.5 fill-white translate-x-0.5" />
                                                                                     </div>

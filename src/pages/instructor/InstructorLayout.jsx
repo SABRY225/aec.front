@@ -112,6 +112,11 @@ const InstructorLayout = () => {
                     icon: <PlusCircle className="h-4.5 w-4.5" />
                 },
                 {
+                    path: '/instructor/question-banks',
+                    label: i18n.language === 'ar' ? 'بنك الأسئلة' : 'Question Banks',
+                    icon: <Layers className="h-4.5 w-4.5" />
+                },
+                {
                     path: '/instructor/my-courses',
                     label: t('nav.instructorNav.enrolledCourses', 'الدورات المسجل بها'),
                     icon: <GraduationCap className="h-4.5 w-4.5" />

@@ -87,7 +87,7 @@ const Cart = () => {
     return (
         <AnimatePresence>
             {isCartOpen && (
-                <div className="fixed inset-0 z-50 overflow-hidden font-arabic" dir={isRTL ? 'rtl' : 'ltr'}>
+                <div className="fixed inset-0 z-[9999] overflow-hidden font-arabic" dir={isRTL ? 'rtl' : 'ltr'}>
                     {/* Backdrop Overlay */}
                     <motion.div
                         initial={{ opacity: 0 }}

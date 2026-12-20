@@ -283,6 +283,10 @@ const Login = () => {
                                         id="email"
                                         name="email"
                                         type="email"
+                                        autoComplete="username"
+                                        autoCapitalize="none"
+                                        autoCorrect="off"
+                                        spellCheck={false}
                                         required
                                         value={formData.email}
                                         onChange={handleChange}
@@ -306,6 +310,10 @@ const Login = () => {
                                         id="password"
                                         name="password"
                                         type={showPassword ? "text" : "password"}
+                                        autoComplete="current-password"
+                                        autoCapitalize="none"
+                                        autoCorrect="off"
+                                        spellCheck={false}
                                         required
                                         value={formData.password}
                                         onChange={handleChange}

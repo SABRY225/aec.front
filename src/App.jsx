@@ -20,6 +20,9 @@ import ForgotPassword from './pages/ForgotPassword';
 import BecomeATutor from './pages/BecomeATutor';
 import Home from './pages/Home';
 import Explore from './pages/Explore';
+import QuestionBanks from './pages/QuestionBanks';
+import QuestionBankManagement from './pages/admin/QuestionBankManagement';
+import QuestionBankForm from './pages/admin/QuestionBankForm';
 import CheckoutSuccess from './pages/CheckoutSuccess';
 import Categories from './pages/Categories';
 import Category from './pages/Category';
@@ -201,6 +204,8 @@ const App = () => {
                           <Route path="/terms" element={<Terms />} />
                           <Route path="/privacy" element={<Privacy />} />
                           <Route path="/course/:id" element={<CoursePreview />} />
+                          <Route path="/courses/:id" element={<CoursePreview />} />
+                          <Route path="/question-banks" element={<QuestionBanks />} />
                           <Route path="/profile/:id" element={<InstructorProfile />} />
                         </Routes>
                       </main>
@@ -248,6 +253,9 @@ const App = () => {
                         <Route path="notifications-setting" element={<AdminNotificationsSettings />} />
                         <Route path="instructors" element={<InstructorManagement />} />
                         <Route path="courses" element={<CourseManagement />} />
+                        <Route path="question-banks" element={<QuestionBankManagement />} />
+                        <Route path="question-banks/create" element={<QuestionBankForm />} />
+                        <Route path="question-banks/:id/edit" element={<QuestionBankForm />} />
                         <Route path="blog" element={<BlogManagement />} />
                         <Route path="blog/create" element={<BlogEditor />} />
                         <Route path="blog/edit/:id" element={<BlogEditor />} />
@@ -296,6 +304,9 @@ const App = () => {
                         <Route path="dashboard" element={<InstructorDashboard />} />
                         <Route path="courses" element={<InstructorCourses />} />
                         <Route path="my-courses" element={<MyInstructorCourses />} />
+                        <Route path="question-banks" element={<QuestionBankManagement />} />
+                        <Route path="question-banks/create" element={<QuestionBankForm />} />
+                        <Route path="question-banks/:id/edit" element={<QuestionBankForm />} />
                         <Route path="courses-create" element={<CreateCourse />} />
                         <Route path="courses/:id/edit" element={<EditCourse />} />
                         {/* <Route path="courses/:id/analytics" element={<TranslatedComingSoon titleKey="instructor.comingSoon.analytics.title" messageKey="instructor.comingSoon.analytics.message" />} /> */}

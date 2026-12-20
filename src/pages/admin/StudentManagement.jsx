@@ -32,6 +32,7 @@ import {
     FileSpreadsheet
 } from 'lucide-react';
 import ExportExcelModal from '../../components/admin/ExportExcelModal';
+import WhatsAppButton from '../../components/admin/WhatsAppButton';
 import { exportToCsvFile, formatExcelPhone, formatExcelDate } from '../../utils/excelExportHelper';
 
 const StudentManagement = () => {
@@ -545,9 +546,15 @@ const StudentManagement = () => {
                                                     <span className="truncate max-w-[190px]" title={student.email}>{student.email}</span>
                                                 </div>
                                                 {student.phone && (
-                                                    <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                                                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                                                         <Phone size={13} className="text-slate-400 flex-shrink-0" />
                                                         <span dir="ltr">{student.phone}</span>
+                                                        <WhatsAppButton
+                                                            phone={student.phone}
+                                                            name={`${student.firstName || ''} ${student.lastName || ''}`.trim()}
+                                                            variant="icon"
+                                                            className="w-6 h-6"
+                                                        />
                                                     </div>
                                                 )}
                                             </div>
@@ -733,12 +740,19 @@ const StudentManagement = () => {
                                             <div className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
                                                 <Phone size={16} />
                                             </div>
-                                            <div className="min-w-0">
+                                            <div className="min-w-0 flex-1">
                                                 <div className="text-[11px] text-slate-400 font-medium">{t('admin.students.phone', 'رقم الهاتف')}</div>
                                                 <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate" dir="ltr">
                                                     {studentDetails.student?.phone || '—'}
                                                 </div>
                                             </div>
+                                            {studentDetails.student?.phone && (
+                                                <WhatsAppButton
+                                                    phone={studentDetails.student.phone}
+                                                    name={`${studentDetails.student?.firstName || ''} ${studentDetails.student?.lastName || ''}`.trim()}
+                                                    variant="compact"
+                                                />
+                                            )}
                                         </div>
 
                                         <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">

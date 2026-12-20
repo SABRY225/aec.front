@@ -14,6 +14,7 @@ import {
   FaCheckCircle,
   FaArrowLeft,
   FaFolder,
+  FaPlayCircle,
 } from 'react-icons/fa';
 import { enrollmentService } from '../services/new-api';
 import { formatDate } from '../utils/formatDate';
@@ -38,7 +39,13 @@ const FileLink = ({ file, t }) => {
 /**
  * Offline (onsite) course student view — venue, schedule, enrollment ticket, materials.
  */
-const OfflineCourseStudy = ({ studyData, language, isRTL }) => {
+const OfflineCourseStudy = ({
+  studyData,
+  language,
+  isRTL,
+  recordedVideosCount = 0,
+  onWatchRecorded,
+}) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [downloading, setDownloading] = useState(false);
@@ -129,6 +136,21 @@ const OfflineCourseStudy = ({ studyData, language, isRTL }) => {
                       ? t('common.loading', 'Loading...')
                       : t('course.study.offline.downloadTicket', 'Download Enrollment Ticket')}
                   </button>
+                  {recordedVideosCount > 0 && typeof onWatchRecorded === 'function' && (
+                    <button
+                      type="button"
+                      onClick={onWatchRecorded}
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#004C97] hover:bg-[#071942] text-white font-semibold shadow-md shadow-blue-900/20 transition"
+                    >
+                      <FaPlayCircle className="w-5 h-5" />
+                      {t('course.study.offline.watchRecorded', {
+                        count: recordedVideosCount,
+                        defaultValue: isRTL
+                          ? `مشاهدة الفيديوهات المسجّلة (${recordedVideosCount})`
+                          : `Watch Recorded Videos (${recordedVideosCount})`,
+                      })}
+                    </button>
+                  )}
                   {enrollment.serialNumber && (
                     <div className="text-sm text-gray-600">
                       <span className="text-gray-500">{t('course.study.offline.serial', 'Serial')}: </span>

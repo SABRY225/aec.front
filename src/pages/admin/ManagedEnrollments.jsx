@@ -6,6 +6,7 @@ import { adminService } from '../../services/new-api';
 import { useLanguage } from '../../hooks/useLanguage';
 import { Wifi, WifiOff, Search, RefreshCw, ChevronLeft, ChevronRight, FileText, CheckCircle, Clock, FileSpreadsheet } from 'lucide-react';
 import ExportExcelModal from '../../components/admin/ExportExcelModal';
+import WhatsAppButton from '../../components/admin/WhatsAppButton';
 import { exportToCsvFile, formatExcelPhone, formatExcelDate } from '../../utils/excelExportHelper';
 import LoadingNew from '../../components/shared/LoadingNew/LoadingNew';
 
@@ -307,7 +308,17 @@ const ManagedEnrollments = () => {
                     <td className="p-4 align-top">
                       <div className="font-medium text-slate-900 dark:text-white">{row.student?.name}</div>
                       <div className="text-xs text-slate-500 dark:text-slate-400">{row.student?.email}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400" dir="ltr">{row.student?.phone}</div>
+                      {row.student?.phone && (
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <span className="text-xs text-slate-500 dark:text-slate-400" dir="ltr">{row.student?.phone}</span>
+                          <WhatsAppButton
+                            phone={row.student.phone}
+                            name={row.student?.name || ''}
+                            message={`مرحباً ${row.student?.name || ''}، نتواصل معك من أكاديمية AEC بخصوص دورة "${row.course?.title || ''}".`}
+                            variant="compact"
+                          />
+                        </div>
+                      )}
                     </td>
                     <td className="p-4 align-top">
                       <div className="font-medium text-slate-900 dark:text-white line-clamp-2">{row.course?.title}</div>

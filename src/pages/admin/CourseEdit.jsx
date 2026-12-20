@@ -74,6 +74,11 @@ const CourseEdit = () => {
         duration: '',
         price: '',
         originalPrice: '',
+        linkedCourses: {
+            recorded: { course: '', price: '', originalPrice: '', url: '' },
+            live: { course: '', price: '', originalPrice: '', url: '' },
+            onsite: { course: '', price: '', originalPrice: '', url: '' },
+        },
         
         // Advanced Info (Step 2)
         thumbnail: null,
@@ -164,7 +169,8 @@ const CourseEdit = () => {
                     endDate: data.endDate,
                     duration: data.duration,
                     price: data.price,
-                    originalPrice: data.originalPrice || null
+                    originalPrice: data.originalPrice || null,
+                    linkedCourses: data.linkedCourses
                 });
             } else if (activeStep === 1) {
                 // Update advanced info
@@ -262,6 +268,11 @@ const CourseEdit = () => {
                 duration: response.duration || '',
                 price: response.price !== undefined ? response.price : '',
                 originalPrice: response.originalPrice || '',
+                linkedCourses: response.linkedCourses || {
+                    recorded: { course: '', price: '', originalPrice: '', url: '' },
+                    live: { course: '', price: '', originalPrice: '', url: '' },
+                    onsite: { course: '', price: '', originalPrice: '', url: '' },
+                },
                 status: response.status || 'draft',
                 
                 // Advanced Info (Step 2)
@@ -324,7 +335,8 @@ const CourseEdit = () => {
                     endDate: courseData.endDate,
                     duration: courseData.duration,
                     price: courseData.price,
-                    originalPrice: courseData.originalPrice || null
+                    originalPrice: courseData.originalPrice || null,
+                    linkedCourses: courseData.linkedCourses
                 });
                 toast.success(t('instructor.courseCreation.basicUpdated', 'تم تحديث المعلومات الأساسية بنجاح'));
             } else if (activeStep === 1) {

@@ -12,6 +12,28 @@ const api = axios.create({
     withCredentials: true 
 });
 
+// Automatically attach saved CRM affiliate referral code (?ref=...) to payment checkout requests
+api.interceptors.request.use((config) => {
+    try {
+        const refCode = localStorage.getItem('aec_affiliate_ref');
+        if (
+            refCode &&
+            config.method === 'post' &&
+            typeof config.url === 'string' &&
+            config.url.includes('/payment/create-') &&
+            config.data &&
+            typeof config.data === 'object' &&
+            !(config.data instanceof FormData) &&
+            !config.data.affiliateCode
+        ) {
+            config.data = { ...config.data, affiliateCode: refCode };
+        }
+    } catch {
+        // ignore storage errors
+    }
+    return config;
+});
+
 // Token management
 let accessToken = null;
 let isRefreshing = false;

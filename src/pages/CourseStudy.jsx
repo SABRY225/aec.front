@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../hooks/useLanguage';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { courseService, courseContentService, certificateService } from '../services/new-api';
 import { useAuth } from '../context/AuthContext';
@@ -266,8 +266,12 @@ const CourseStudy = () => {
     const { language, isRTL } = useLanguage();
     const { id } = useParams();
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
     const { user } = useAuth();
     const [studyData, setStudyData] = useState(null);
+    const [showRecordedForOnsite, setShowRecordedForOnsite] = useState(
+        () => searchParams.get('view') === 'recorded'
+    );
     const [loading, setLoading] = useState(true);
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [expandedSections, setExpandedSections] = useState({});
@@ -341,8 +345,8 @@ const CourseStudy = () => {
             const data = await courseService.getCourseStudyData(id);
             setStudyData(data);
             
-            // Auto-expand first section and select first lecture
-            if (data.sections?.length > 0 && data.course?.courseType !== 'onsite') {
+            // Auto-expand first section and select first lecture (for all course types including onsite/live with recorded videos)
+            if (data.sections?.length > 0) {
                 const firstSectionId = data.sections[0]._id;
                 setExpandedSections({ [firstSectionId]: true });
                 
@@ -461,6 +465,18 @@ const CourseStudy = () => {
         return diffDays > 0 ? diffDays : 0;
     };
 
+    const recordedVideosCount = useMemo(() => {
+        if (typeof studyData?.course?.recordedVideosCount === 'number') {
+            return studyData.course.recordedVideosCount;
+        }
+        if (!Array.isArray(studyData?.sections)) return 0;
+        return studyData.sections.reduce(
+            (sum, section) =>
+                sum + (section.lectures || []).filter((lec) => Boolean(lec?.video?.url)).length,
+            0
+        );
+    }, [studyData]);
+
     // Flatten all items for previous/next lesson navigation
     const allItems = useMemo(() => {
         if (!studyData?.sections) return [];
@@ -515,13 +531,24 @@ const CourseStudy = () => {
         );
     }
 
-    // Offline / onsite courses get a dedicated venue + ticket experience
-    if (studyData.course?.courseType === 'onsite') {
+    const isOnsiteCourse = studyData.course?.courseType === 'onsite';
+    const hasRecordedVideos = recordedVideosCount > 0;
+
+    // Offline / onsite courses show the venue + ticket view by default,
+    // with a button to switch to the recorded video player when videos exist.
+    if (isOnsiteCourse && (!hasRecordedVideos || !showRecordedForOnsite)) {
         return (
             <OfflineCourseStudy
                 studyData={studyData}
                 language={language}
                 isRTL={isRTL}
+                recordedVideosCount={recordedVideosCount}
+                onWatchRecorded={() => {
+                    setShowRecordedForOnsite(true);
+                    const nextParams = new URLSearchParams(searchParams);
+                    nextParams.set('view', 'recorded');
+                    setSearchParams(nextParams, { replace: true });
+                }}
             />
         );
     }
@@ -567,6 +594,25 @@ const CourseStudy = () => {
                     {/* Center / Right side: Progress Bar, Rating & Sidebar Toggle */}
                     <div className="flex items-center gap-3 sm:gap-4 shrink-0">
                         
+                        {/* Switch back to Ticket / Venue view for Onsite courses */}
+                        {isOnsiteCourse && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowRecordedForOnsite(false);
+                                    const nextParams = new URLSearchParams(searchParams);
+                                    nextParams.delete('view');
+                                    setSearchParams(nextParams, { replace: true });
+                                }}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 text-xs font-bold transition shadow-sm"
+                            >
+                                <ShieldCheck className="w-3.5 h-3.5" />
+                                <span className="hidden md:inline">
+                                    {t('course.study.offline.backToTicket', isRTL ? 'تذكرة الحضور والمكان' : 'Attendance Ticket')}
+                                </span>
+                            </button>
+                        )}
+
                         {/* Overall Progress Pill */}
                         {studyData.progress?.overallProgress !== null && (
                             <div className="hidden sm:flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-md">

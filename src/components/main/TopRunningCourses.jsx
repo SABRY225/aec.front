@@ -29,6 +29,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCategoryLookup } from '../../context/CategoryLookupContext';
 import api from '../../services/new-api';
 import CourseTypeFilter from '../common/CourseTypeFilter';
+import CourseFormatChips from '../CourseFormatChips';
 import TabbyPromo from '../TabbyPromo';
 
 const TopRunningCourses = () => {
@@ -492,6 +493,14 @@ const TopRunningCourses = () => {
                                                 </div>
                                             </div>
                                         </div>
+
+                                        {/* Course Format Options */}
+                                        <CourseFormatChips
+                                            course={course}
+                                            displayPrice={coursePrice}
+                                            originalPrice={originalPrice}
+                                            isRTL={isArabic}
+                                        />
 
                                         {/* Card Footer: Pricing & Action Buttons */}
                                         <div className="border-t border-slate-100 pt-4 mt-auto">

@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import { adminService } from '../../services/new-api';
 import { FileText, Search, Filter, Trash2, Eye, RefreshCw, ChevronRight, ChevronLeft, FileSpreadsheet } from 'lucide-react';
 import ExportExcelModal from '../../components/admin/ExportExcelModal';
+import WhatsAppButton from '../../components/admin/WhatsAppButton';
 import { exportToCsvFile, formatExcelPhone, formatExcelDate } from '../../utils/excelExportHelper';
 
 const EnrollmentLogs = () => {
@@ -309,9 +310,20 @@ const EnrollmentLogs = () => {
                 logs.map((log) => (
                   <tr key={log._id} className="hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors">
                     <td className="p-4">
-                      <div className="flex flex-col">
+                      <div className="flex flex-col gap-0.5">
                         <span className="font-medium text-slate-900 dark:text-white">{log.student?.name || '-'}</span>
                         <span className="text-xs text-slate-500">{log.student?.email || '-'}</span>
+                        {log.student?.phone && (
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className="text-xs text-slate-500" dir="ltr">{log.student.phone}</span>
+                            <WhatsAppButton
+                              phone={log.student.phone}
+                              name={log.student?.name || ''}
+                              message={`مرحباً ${log.student?.name || ''}، نتواصل معك من أكاديمية AEC بخصوص دورة "${log.course?.title || ''}".`}
+                              variant="compact"
+                            />
+                          </div>
+                        )}
                       </div>
                     </td>
                     <td className="p-4">

@@ -29,6 +29,7 @@ import { useCart } from '../../context/CartContext';
 import { useCategoryLookup } from '../../context/CategoryLookupContext';
 import api from '../../services/new-api';
 import CourseTypeFilter from '../common/CourseTypeFilter';
+import CourseFormatChips from '../CourseFormatChips';
 import TabbyPromo from '../TabbyPromo';
 
 const FeaturedCourses = () => {
@@ -540,120 +541,27 @@ const FeaturedCourses = () => {
                                             </div>
                                         </div>
 
-                                        {/* Pricing & Action Area */}
-                                        <div className="border-t border-slate-100 pt-5">
-                                            <div className="flex flex-wrap items-center justify-between gap-4">
-                                                
-                                                {/* Price: Before & After Display */}
-                                                <div className="min-w-0">
-                                                    {user ? (
-                                                        hasDiscount ? (
-                                                            <div className="flex flex-col gap-0.5">
-                                                                {/* Price Before */}
-                                                                <div className="flex items-center gap-1.5 flex-wrap">
-                                                                    <span className="text-xs font-medium text-slate-400">
-                                                                        {isArabic ? 'قبل:' : 'Before:'}
-                                                                    </span>
-                                                                    <span className="text-sm font-semibold text-slate-400 line-through tracking-tight">
-                                                                        {formatPrice(originalPrice)}
-                                                                    </span>
-                                                                    <span className="inline-flex items-center text-[11px] font-black px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-600 border border-rose-200/60 leading-none">
-                                                                        {isArabic ? `خصم ${discountPercent}%` : `-${discountPercent}%`}
-                                                                    </span>
-                                                                </div>
+                                        {/* Course Format Options */}
+                                        <CourseFormatChips
+                                            course={course}
+                                            displayPrice={coursePrice}
+                                            originalPrice={originalPrice}
+                                            isRTL={isArabic}
+                                            className="mb-4"
+                                        />
 
-                                                                {/* Price After */}
-                                                                <div className="flex items-baseline gap-1.5 flex-wrap">
-                                                                    <span className="text-xs font-bold text-[#004C97] bg-blue-50 px-1.5 py-0.5 rounded">
-                                                                        {isArabic ? 'بعد:' : 'Now:'}
-                                                                    </span>
-                                                                    <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                                                                        {formatPrice(coursePrice)}
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                        ) : (
-                                                            <div>
-                                                                <div className="flex items-baseline gap-2 flex-wrap">
-                                                                    <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                                                                        {formatPrice(coursePrice)}
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                        )
-                                                    ) : (
-                                                        <Link
-                                                            to="/login"
-                                                            onClick={(e) => e.stopPropagation()}
-                                                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-primary-700 bg-primary-50 hover:bg-primary-100 border border-primary-200 transition-colors"
-                                                        >
-                                                            <Lock className="w-3.5 h-3.5 text-primary-600" />
-                                                            <span>{t('course.card.loginToViewPrice', t('autoGenerated.compText1247', 'سجّل لمعرفة السعر'))}</span>
-                                                        </Link>
-                                                    )}
-                                                </div>
-
-                                                {/* CTA Buttons */}
-                                                <div className="flex items-center gap-3">
-                                                    {isUserInstructor ? (
-                                                        <Link
-                                                            to={`/instructor/courses/${course._id}/edit`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            onClick={(e) => e.stopPropagation()}
-                                                            className="px-6 py-3 rounded-xl font-bold text-sm text-white bg-purple-600 hover:bg-purple-700 shadow-md shadow-purple-500/25 transition-all inline-flex items-center justify-center"
-                                                        >
-                                                            {t('course.card.actions.manageCourse', t('autoGenerated.compText1248', 'إدارة الدورة'))}
-                                                        </Link>
-                                                    ) : isUserEnrolled ? (
-                                                        <button
-                                                            onClick={(e) => handleContinueCourse(e, course._id)}
-                                                            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-500/25 transition-all"
-                                                        >
-                                                            <Play className="w-4 h-4 fill-current" />
-                                                            <span>{t('course.card.actions.continueCourse', t('autoGenerated.compText1249', 'متابعة التعلم'))}</span>
-                                                        </button>
-                                                    ) : (
-                                                        <>
-                                                            <button
-                                                                onClick={(e) => handleAddToCart(e, course)}
-                                                                className={`p-3.5 rounded-xl border transition-all duration-200 flex items-center justify-center ${
-                                                                    isInCart(course._id)
-                                                                        ? 'bg-primary-50 border-primary-300 text-primary-600'
-                                                                        : 'bg-slate-100 hover:bg-primary-50 border-slate-200/80 hover:border-primary-200 text-slate-700 hover:text-primary-600'
-                                                                }`}
-                                                                title={isInCart(course._id) ? t('course.toast.alreadyInCart', t('autoGenerated.compText1250', 'في السلة')) : t('course.card.actions.addToCart', t('autoGenerated.compText1251', 'إضافة للسلة'))}
-                                                                aria-label={t('course.card.actions.addToCart', 'Add to Cart')}
-                                                            >
-                                                                <ShoppingCart className="w-5 h-5" />
-                                                            </button>
-
-                                                            <button
-                                                                onClick={(e) => handleEnrollClick(e, course)}
-                                                                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm sm:text-base text-white bg-primary-600 hover:bg-primary-700 shadow-lg shadow-primary-500/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0"
-                                                            >
-                                                                <span>{t('course.card.actions.enrollNow', t('autoGenerated.compText1252', 'سجّل الآن في البرنامج'))}</span>
-                                                                <DirectionArrow className="w-4 h-4" />
-                                                            </button>
-                                                        </>
-                                                    )}
-                                                </div>
-
+                                        {/* Tabby Installment Snippet for Single Featured Hero Card */}
+                                        {user && coursePrice > 0 && (
+                                            <div className="pt-3 border-t border-slate-100/80" onClick={(e) => e.stopPropagation()}>
+                                                <TabbyPromo
+                                                    price={coursePrice}
+                                                    currency="SAR"
+                                                    source="product"
+                                                    lang={isArabic ? 'ar' : 'en'}
+                                                    customId={`tabby-promo-featured-single-${course._id}`}
+                                                />
                                             </div>
-
-                                            {/* Tabby Installment Snippet for Single Featured Hero Card */}
-                                            {user && coursePrice > 0 && (
-                                                <div className="mt-4 pt-3 border-t border-slate-100/80" onClick={(e) => e.stopPropagation()}>
-                                                    <TabbyPromo
-                                                        price={coursePrice}
-                                                        currency="SAR"
-                                                        source="product"
-                                                        lang={isArabic ? 'ar' : 'en'}
-                                                        customId={`tabby-promo-featured-single-${course._id}`}
-                                                    />
-                                                </div>
-                                            )}
-                                        </div>
+                                        )}
 
                                     </div>
 
@@ -836,6 +744,14 @@ const FeaturedCourses = () => {
                                                             </div>
                                                         </div>
                                                     </div>
+
+                                                    {/* Course Format Options */}
+                                                    <CourseFormatChips
+                                                        course={course}
+                                                        displayPrice={coursePrice}
+                                                        originalPrice={originalPrice}
+                                                        isRTL={isArabic}
+                                                    />
 
                                                     {/* Card Footer: Pricing & Action Buttons */}
                                                     <div className="border-t border-slate-100 pt-4 mt-auto">
