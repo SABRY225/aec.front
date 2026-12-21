@@ -128,12 +128,19 @@ const Checkout = () => {
         try {
             const lang=localStorage.getItem('aec-language')
             const courseIds = cartItems.map(course => course._id);
+            const selectedFormats = cartItems.reduce((acc, item) => {
+                if (item?._id && item?.selectedFormat) {
+                    acc[item._id] = item.selectedFormat;
+                }
+                return acc;
+            }, {});
             const paymentData = await paymentService.createCheckoutSession(
                 courseIds,
                 appliedCoupon?.code || null,
                 paymentMethod,
                 lang,
-                usePoints ? pointsToRedeem : 0
+                usePoints ? pointsToRedeem : 0,
+                selectedFormats
             );
             
             // Redirect to payment page (Paymob uses iframURL, Tabby uses paymentUrl)

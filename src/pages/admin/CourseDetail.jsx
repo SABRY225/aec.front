@@ -49,6 +49,7 @@ import {
     Award
 } from 'lucide-react';
 import { adminService } from '../../services/new-api';
+import DeleteCourseModal from '../../components/admin/DeleteCourseModal';
 import CloneCourseModal from '../../components/shared/CloneCourseModal';
 import RichTextDisplay from '../../components/RichTextDisplay/RichTextDisplay';
 import ManualEnrollmentModal from '../../components/admin/ManualEnrollmentModal';
@@ -66,6 +67,10 @@ const CourseDetail = () => {
     const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
     const [isCloneModalOpen, setIsCloneModalOpen] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [transferDeleteState, setTransferDeleteState] = useState({
+        isOpen: false,
+        enrollmentCount: 0,
+    });
     const [activeTab, setActiveTab] = useState('overview');
     const [imgError, setImgError] = useState(false);
     const [copiedId, setCopiedId] = useState(false);
@@ -238,6 +243,14 @@ const CourseDetail = () => {
             setShowDeleteModal(false);
             navigate('/admin/courses');
         } catch (err) {
+            if (err?.response?.status === 409 && err?.response?.data?.requiresAction) {
+                setShowDeleteModal(false);
+                setTransferDeleteState({
+                    isOpen: true,
+                    enrollmentCount: err.response.data.enrollmentCount || 0,
+                });
+                return;
+            }
             console.error('Error deleting course:', err);
             toast.error(isRTL ? 'فشل في حذف الدورة' : 'Failed to delete course');
         } finally {
@@ -1932,6 +1945,17 @@ const CourseDetail = () => {
                     }
                 }}
                 userRole="admin"
+            />
+
+            {/* Delete or Transfer Students Modal */}
+            <DeleteCourseModal
+                isOpen={transferDeleteState.isOpen}
+                courseId={id}
+                courseTitle={course?.title || ''}
+                enrollmentCount={transferDeleteState.enrollmentCount}
+                isRTL={isRTL}
+                onClose={() => setTransferDeleteState({ isOpen: false, enrollmentCount: 0 })}
+                onDeleted={() => navigate('/admin/courses')}
             />
         </div>
     );

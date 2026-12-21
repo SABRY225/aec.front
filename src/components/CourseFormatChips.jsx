@@ -246,15 +246,19 @@ export const CourseFormatGrid = ({
   const currencyLabel = t('common.sar', isRTL ? 'ر.س' : 'SAR');
   const NavArrow = isRTL ? ArrowLeft : ArrowRight;
 
-  const isAdmin = user?.role === 'admin';
+  const userRole = user?.role?.toLowerCase();
+  const isAdmin = userRole === 'admin';
   const courseInstructorId =
     course?.instructor?._id ||
+    course?.instructor?.id ||
     (typeof course?.instructor === 'string' ? course.instructor : null) ||
     course?.instructorId;
+  const currentUserId = user?._id || user?.id || user?.userId;
   const isCourseInstructor =
-    user?.role === 'instructor' &&
+    userRole === 'instructor' &&
     Boolean(courseInstructorId) &&
-    String(courseInstructorId) === String(user?._id || user?.id || user?.userId);
+    Boolean(currentUserId) &&
+    String(courseInstructorId) === String(currentUserId);
   const canManageCourse = isAdmin || isCourseInstructor;
 
   const handleManageOption = (e, option) => {
@@ -274,17 +278,18 @@ export const CourseFormatGrid = ({
       onAction(option);
       return;
     }
-    if (!option.url) return;
-    if (/^https?:\/\//i.test(option.url)) {
-      window.open(option.url, '_blank', 'noopener,noreferrer');
+    const targetUrl = option.url || (course?._id ? `/course/${course._id}` : null);
+    if (!targetUrl) return;
+    if (/^https?:\/\//i.test(targetUrl)) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
     } else {
-      navigate(option.url);
+      navigate(targetUrl);
     }
   };
 
   const handleAddOptionToCart = async (e, option) => {
     e.stopPropagation();
-    if (!option.available || option.key === 'questionBank') return;
+    if (!option.available) return;
 
     if (!user) {
       toast.info(
@@ -308,35 +313,50 @@ export const CourseFormatGrid = ({
       return;
     }
 
-    const targetCourseId = option.courseId || course?._id;
+    const isQB = option.key === 'questionBank';
+    const targetCourseId = isQB ? (option.questionBankId || null) : (option.courseId || course?._id);
     if (!targetCourseId) return;
 
-    if (isInCart(targetCourseId)) {
+    if (isInCart(targetCourseId, option.key)) {
       toast.info(
-        t('course.toast.alreadyInCart', isRTL ? 'الدورة موجودة بالفعل في السلة' : 'Already in cart')
+        t('course.toast.alreadyInCart', isRTL ? 'العنصر موجود بالفعل في السلة' : 'Already in cart')
       );
       return;
     }
 
-    const cartPayload =
-      option.isPrimary && course
-        ? { ...course, _id: targetCourseId, price: option.price ?? course.price }
-        : {
-            _id: targetCourseId,
-            title:
-              option.title ||
-              `${course?.title || ''} (${isRTL ? option.labelAr : option.labelEn})`.trim(),
-            price: option.price ?? 0,
-            originalPrice: option.originalPrice || null,
-            thumbnail: course?.thumbnail,
-            courseType: option.key,
-            instructor: course?.instructor,
-          };
+    const cartPayload = isQB
+      ? {
+          _id: targetCourseId,
+          title:
+            option.title ||
+            `${course?.title || ''} (${isRTL ? option.labelAr : option.labelEn})`.trim(),
+          price: option.price ?? 0,
+          displayPrice: option.price ?? 0,
+          thumbnail: course?.thumbnail,
+          itemType: 'question_bank',
+          selectedFormat: 'questionBank',
+          instructor: course?.instructor,
+        }
+      : {
+          ...(course || {}),
+          _id: targetCourseId,
+          title:
+            option.title ||
+            course?.title ||
+            `${isRTL ? option.labelAr : option.labelEn}`,
+          price: option.price ?? course?.price ?? 0,
+          displayPrice: option.price ?? course?.displayPrice ?? course?.price ?? 0,
+          originalPrice: option.originalPrice ?? course?.originalPrice ?? null,
+          thumbnail: course?.thumbnail,
+          courseType: option.key,
+          selectedFormat: option.key,
+          instructor: course?.instructor,
+        };
 
     const added = await addToCart(cartPayload);
     if (added) {
       toast.success(
-        t('course.toast.addedToCart', isRTL ? 'تمت إضافة الدورة إلى السلة' : 'Added to cart')
+        t('course.toast.addedToCart', isRTL ? 'تمت الإضافة إلى السلة بنجاح' : 'Added to cart')
       );
     }
   };
@@ -368,14 +388,15 @@ export const CourseFormatGrid = ({
               ? t('course.card.price.free', isRTL ? 'مجاني' : 'Free')
               : `${Number(option.price).toLocaleString()} ${currencyLabel}`;
 
-        const targetCartId = option.courseId || course?._id;
+        const targetCartId = option.key === 'questionBank'
+          ? (option.questionBankId || null)
+          : (option.courseId || course?._id);
         const canManageThisOption = canManageCourse && option.key !== 'questionBank' && Boolean(targetCartId);
         const showCartBtn =
           option.available &&
-          option.key !== 'questionBank' &&
           !canManageThisOption &&
           Boolean(targetCartId);
-        const inCart = showCartBtn ? isInCart(targetCartId) : false;
+        const inCart = showCartBtn ? isInCart(targetCartId, option.key) : false;
 
         return (
           <div

@@ -79,9 +79,16 @@ export const CartProvider = ({ children }) => {
             return false;
         }
 
-        // Check if already in cart
-        const alreadyIn = cartItems.some(item => item._id === course._id);
-        if (alreadyIn) return false;
+        const selectedFormat = course.selectedFormat || course.courseType || null;
+
+        // Check if already in cart with the same selectedFormat
+        const existingIndex = cartItems.findIndex(item => String(item._id) === String(course._id));
+        if (existingIndex !== -1) {
+            const existingFormat = cartItems[existingIndex].selectedFormat || cartItems[existingIndex].courseType || null;
+            if (!selectedFormat || existingFormat === selectedFormat) {
+                return false;
+            }
+        }
 
         // Save current state for rollback
         previousItemsRef.current = cartItems;
@@ -89,12 +96,16 @@ export const CartProvider = ({ children }) => {
         // Optimistic UI update
         const optimisticItem = {
             ...course,
+            selectedFormat,
             addedAt: new Date().toISOString()
         };
-        setCartItems(prev => [...prev, optimisticItem]);
+        setCartItems(prev => {
+            const filtered = prev.filter(item => String(item._id) !== String(course._id));
+            return [...filtered, optimisticItem];
+        });
 
         try {
-            const response = await cartService.addToCart(course._id);
+            const response = await cartService.addToCart(course._id, selectedFormat);
             if (response && response.success && response.cart) {
                 setCartItems(response.cart.items || []);
                 return true;
@@ -162,9 +173,14 @@ export const CartProvider = ({ children }) => {
         return cartItems.length;
     };
 
-    const isInCart = (courseId) => {
+    const isInCart = (courseId, selectedFormat = null) => {
         if (!courseId) return false;
-        return cartItems.some(item => String(item._id) === String(courseId));
+        return cartItems.some(item => {
+            if (String(item._id) !== String(courseId)) return false;
+            if (!selectedFormat) return true;
+            const itemFormat = item.selectedFormat || item.courseType || null;
+            return itemFormat === selectedFormat;
+        });
     };
 
     const toggleCart = () => {

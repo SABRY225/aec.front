@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import { adminService } from '../../services/new-api';
 import LoadingNew from '../../components/shared/LoadingNew/LoadingNew';
+import DeleteCourseModal from '../../components/admin/DeleteCourseModal';
 
 const PAGE_SIZE = 24;
 
@@ -18,6 +19,12 @@ const AllCourses = ({ onCourseUpdate }) => {
     const [selectedCourse, setSelectedCourse] = useState(null);
     const [page, setPage] = useState(1);
     const [pagination, setPagination] = useState({ total: 0, pages: 1, page: 1, limit: PAGE_SIZE });
+    const [transferDeleteState, setTransferDeleteState] = useState({
+        isOpen: false,
+        courseId: null,
+        courseTitle: '',
+        enrollmentCount: 0,
+    });
 
     const fetchCourses = useCallback(async () => {
         try {
@@ -50,6 +57,15 @@ const AllCourses = ({ onCourseUpdate }) => {
                 toast.success(t('admin.courses.deleted'));
                 fetchCourses();
             } catch (error) {
+                if (error?.response?.status === 409 && error?.response?.data?.requiresAction) {
+                    setTransferDeleteState({
+                        isOpen: true,
+                        courseId,
+                        courseTitle: error.response.data.courseTitle || '',
+                        enrollmentCount: error.response.data.enrollmentCount || 0,
+                    });
+                    return;
+                }
                 toast.error(t('admin.courses.deleteFailed'));
                 console.error(error);
             }
@@ -349,6 +365,21 @@ const AllCourses = ({ onCourseUpdate }) => {
             {selectedCourse && (
                 <CourseDetails course={selectedCourse} />
             )}
+
+            <DeleteCourseModal
+                isOpen={transferDeleteState.isOpen}
+                courseId={transferDeleteState.courseId}
+                courseTitle={transferDeleteState.courseTitle}
+                enrollmentCount={transferDeleteState.enrollmentCount}
+                isRTL={isRTL}
+                onClose={() =>
+                    setTransferDeleteState({ isOpen: false, courseId: null, courseTitle: '', enrollmentCount: 0 })
+                }
+                onDeleted={() => {
+                    setSelectedCourse(null);
+                    fetchCourses();
+                }}
+            />
         </div>
     );
 };

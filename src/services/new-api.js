@@ -408,6 +408,10 @@ export const instructorService = {
             formData.append('scheduleDays', JSON.stringify(courseData.scheduleDays));
         }
 
+        if (courseData.linkedCourses && typeof courseData.linkedCourses === 'object') {
+            formData.append('linkedCourses', JSON.stringify(courseData.linkedCourses));
+        }
+
         // Handle topics array separately (FormData needs special handling for arrays)
         if (courseData.topics && Array.isArray(courseData.topics) && courseData.topics.length > 0) {
             // Send as JSON string to ensure proper parsing on backend
@@ -464,6 +468,10 @@ export const instructorService = {
 
         if (Array.isArray(basicData.scheduleDays)) {
             formData.append('scheduleDays', JSON.stringify(basicData.scheduleDays));
+        }
+
+        if (basicData.linkedCourses && typeof basicData.linkedCourses === 'object') {
+            formData.append('linkedCourses', JSON.stringify(basicData.linkedCourses));
         }
 
         // Handle topics array separately (FormData needs special handling for arrays)
@@ -867,8 +875,15 @@ export const adminService = {
         return response.data;
     },
 
-    deleteCourse: async (courseId) => {
-        const response = await api.delete(`/admin/courses/${courseId}`);
+    deleteCourse: async (courseId, options = {}) => {
+        const { targetCourseId, force } = options || {};
+        const params = {};
+        if (targetCourseId) params.targetCourseId = targetCourseId;
+        if (force) params.force = 'true';
+        const response = await api.delete(`/admin/courses/${courseId}`, {
+            params,
+            data: options,
+        });
         return response.data;
     },
 
@@ -1158,13 +1173,16 @@ export const userService = {
 
 // Payment services
 export const paymentService = {
-    createCheckoutSession: async (courseIds, couponCode = null, paymentMethod = 'paymob', lang, pointsToRedeem = 0) => {
+    createCheckoutSession: async (courseIds, couponCode = null, paymentMethod = 'paymob', lang, pointsToRedeem = 0, selectedFormats = null) => {
         const payload = { courseIds, paymentMethod, lang };
         if (couponCode) {   
             payload.couponCode = couponCode;
         }
         if (pointsToRedeem > 0) {
             payload.pointsToRedeem = pointsToRedeem;
+        }
+        if (selectedFormats && typeof selectedFormats === 'object' && Object.keys(selectedFormats).length > 0) {
+            payload.selectedFormats = selectedFormats;
         }
         
         let endpoint = '/payment/create-checkout-session';
@@ -1200,8 +1218,12 @@ export const cartService = {
         const response = await api.get('/cart');
         return response.data;
     },
-    addToCart: async (courseId) => {
-        const response = await api.post('/cart/add', { courseId });
+    addToCart: async (courseId, selectedFormat = null) => {
+        const payload = { courseId };
+        if (selectedFormat) {
+            payload.selectedFormat = selectedFormat;
+        }
+        const response = await api.post('/cart/add', payload);
         return response.data;
     },
     removeFromCart: async (courseId) => {

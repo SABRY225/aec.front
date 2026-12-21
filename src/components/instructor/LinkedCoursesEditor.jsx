@@ -52,6 +52,7 @@ function normalizeValue(raw) {
 
 const LinkedCoursesEditor = ({ currentCourseId, currentCourseType, value, onChange, isRTL = true }) => {
   const [myCourses, setMyCourses] = useState([]);
+  const [expandedFormats, setExpandedFormats] = useState({});
   const normalizedCurrent = normalizeCourseType(currentCourseType) || 'recorded';
   const linked = normalizeValue(value);
 
@@ -86,9 +87,10 @@ const LinkedCoursesEditor = ({ currentCourseId, currentCourseType, value, onChan
 
   const handleToggle = (key, currentlyEnabled) => {
     if (currentlyEnabled) {
+      setExpandedFormats((prev) => ({ ...prev, [key]: false }));
       updateFormat(key, { course: '', price: '', originalPrice: '', url: '' });
     } else {
-      updateFormat(key, { course: '', price: '', originalPrice: '', url: '/course/' });
+      setExpandedFormats((prev) => ({ ...prev, [key]: true }));
     }
   };
 
@@ -102,7 +104,7 @@ const LinkedCoursesEditor = ({ currentCourseId, currentCourseType, value, onChan
       course: selectedId,
       price: found && found.price != null ? String(found.price) : linked[key].price,
       originalPrice: found && found.originalPrice != null ? String(found.originalPrice) : linked[key].originalPrice,
-      url: `/course/${selectedId}`,
+      url: '',
     });
   };
 
@@ -120,8 +122,8 @@ const LinkedCoursesEditor = ({ currentCourseId, currentCourseType, value, onChan
           </h4>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {isRTL
-              ? 'افتراضياً يظهر تصنيف الدورة الأساسي فقط. يمكنك إضافة النسختين الأخريين مع سعرهما ورابطهما للطلاب، ويظهر بنك الأسئلة تلقائياً إن وجد.'
-              : 'By default only the primary format appears. You can add the other two formats with their price and link. Linked question banks appear automatically.'}
+              ? 'افتراضياً يظهر تصنيف الدورة الأساسي فقط. يمكنك إضافة النسختين الأخريين مع سعرهما للطلاب، ويظهر بنك الأسئلة تلقائياً إن وجد.'
+              : 'By default only the primary format appears. You can add the other two formats with their price. Linked question banks appear automatically.'}
           </p>
         </div>
       </div>
@@ -131,7 +133,12 @@ const LinkedCoursesEditor = ({ currentCourseId, currentCourseType, value, onChan
           const meta = FORMAT_META[key];
           const Icon = meta.icon;
           const entry = linked[key];
-          const isEnabled = Boolean(entry.course || entry.price !== '' || entry.originalPrice !== '' || entry.url);
+          const isEnabled = Boolean(
+            expandedFormats[key] ||
+            entry.course ||
+            entry.price !== '' ||
+            entry.originalPrice !== ''
+          );
           const matchingCourses = myCourses.filter((c) => normalizeCourseType(c.courseType) === key);
 
           return (
@@ -206,19 +213,6 @@ const LinkedCoursesEditor = ({ currentCourseId, currentCourseType, value, onChan
                         className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
                       />
                     </div>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                      {isRTL ? 'رابط الدورة' : 'Course Link'}
-                    </label>
-                    <input
-                      type="text"
-                      dir="ltr"
-                      value={entry.url}
-                      onChange={(e) => updateFormat(key, { url: e.target.value })}
-                      placeholder="/course/..."
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
-                    />
                   </div>
                 </div>
               )}

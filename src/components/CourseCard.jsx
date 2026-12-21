@@ -403,15 +403,19 @@ const CourseCard = ({ course, className = '' }) => {
                 {/* 4-Card Format Grid (Onsite / Online / Recorded / Question Bank with Coming Soon) */}
                 <CourseFormatGrid
                     options={formatOptions}
+                    course={course}
                     activeKey={activeFormat?.key}
                     onSelect={(opt) => setSelectedFormatKey(opt.key)}
                     onAction={(opt) => {
                         setSelectedFormatKey(opt.key);
-                        const targetUrl = opt.url || `/course/${course._id}`;
-                        if (/^https?:\/\//i.test(targetUrl)) {
-                            window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                        const baseUrl = opt.url || `/course/${course._id}`;
+                        if (/^https?:\/\//i.test(baseUrl)) {
+                            window.open(baseUrl, '_blank', 'noopener,noreferrer');
+                        } else if (opt.key === 'questionBank') {
+                            navigate(baseUrl);
                         } else {
-                            navigate(targetUrl);
+                            const separator = baseUrl.includes('?') ? '&' : '?';
+                            navigate(`${baseUrl}${separator}format=${opt.key}`);
                         }
                     }}
                     isRTL={isRTL}
