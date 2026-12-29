@@ -56,6 +56,7 @@ import {
 } from 'lucide-react';
 
 import TabbyPromo from '../components/TabbyPromo';
+import TamaraWidget from '../components/TamaraWidget';
 
 const CoursePreview = () => {
     const { t } = useTranslation();
@@ -1611,14 +1612,19 @@ const CoursePreview = () => {
                                             </div>
                                         )}
 
-                                        {/* Official Tabby product-page promo snippet (Issue #1) */}
+                                        {/* Official Tabby & Tamara product-page promo snippets */}
                                         {coursePrice > 0 && (
-                                            <div className="mt-3">
+                                            <div className="mt-3 space-y-2">
                                                 <TabbyPromo
                                                     price={coursePrice}
                                                     currency="SAR"
                                                     source="product"
                                                     lang={language}
+                                                />
+                                                <TamaraWidget
+                                                    price={coursePrice}
+                                                    type="tamara-summary"
+                                                    inlineType="2"
                                                 />
                                             </div>
                                         )}

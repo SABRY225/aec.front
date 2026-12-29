@@ -78,7 +78,9 @@ const CourseEdit = () => {
             recorded: { course: '', price: '', originalPrice: '', url: '' },
             live: { course: '', price: '', originalPrice: '', url: '' },
             onsite: { course: '', price: '', originalPrice: '', url: '' },
+            questionBank: { price: '', originalPrice: '', url: '' },
         },
+        linkedQuestionBank: null,
         
         // Advanced Info (Step 2)
         thumbnail: null,
@@ -272,7 +274,10 @@ const CourseEdit = () => {
                     recorded: { course: '', price: '', originalPrice: '', url: '' },
                     live: { course: '', price: '', originalPrice: '', url: '' },
                     onsite: { course: '', price: '', originalPrice: '', url: '' },
+                    questionBank: { price: '', originalPrice: '', url: '' },
                 },
+                linkedQuestionBank: response.linkedQuestionBank || null,
+                _id: response._id,
                 status: response.status || 'draft',
                 
                 // Advanced Info (Step 2)

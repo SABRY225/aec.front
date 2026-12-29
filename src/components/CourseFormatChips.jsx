@@ -268,7 +268,7 @@ export const CourseFormatGrid = ({
     const managePath = isAdmin
       ? `/admin/courses/${targetId}/edit`
       : `/instructor/courses/${targetId}/edit`;
-    navigate(managePath);
+    window.open(managePath, '_blank', 'noopener,noreferrer');
   };
 
   const handleCardAction = (e, option) => {
@@ -313,8 +313,8 @@ export const CourseFormatGrid = ({
       return;
     }
 
-    const isQB = option.key === 'questionBank';
-    const targetCourseId = isQB ? (option.questionBankId || null) : (option.courseId || course?._id);
+    const isStandaloneQB = option.key === 'questionBank' && Boolean(option.questionBankId);
+    const targetCourseId = isStandaloneQB ? option.questionBankId : (option.courseId || course?._id);
     if (!targetCourseId) return;
 
     if (isInCart(targetCourseId, option.key)) {
@@ -324,7 +324,7 @@ export const CourseFormatGrid = ({
       return;
     }
 
-    const cartPayload = isQB
+    const cartPayload = isStandaloneQB
       ? {
           _id: targetCourseId,
           title:
@@ -388,10 +388,11 @@ export const CourseFormatGrid = ({
               ? t('course.card.price.free', isRTL ? 'مجاني' : 'Free')
               : `${Number(option.price).toLocaleString()} ${currencyLabel}`;
 
-        const targetCartId = option.key === 'questionBank'
-          ? (option.questionBankId || null)
+        const isStandaloneQB = option.key === 'questionBank' && Boolean(option.questionBankId);
+        const targetCartId = isStandaloneQB
+          ? option.questionBankId
           : (option.courseId || course?._id);
-        const canManageThisOption = canManageCourse && option.key !== 'questionBank' && Boolean(targetCartId);
+        const canManageThisOption = canManageCourse && !isStandaloneQB && Boolean(targetCartId);
         const showCartBtn =
           option.available &&
           !canManageThisOption &&
@@ -417,7 +418,7 @@ export const CourseFormatGrid = ({
             {option.isPrimary && (
               <span className="absolute -top-2.5 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#004C97] text-white text-[9px] font-black shadow-sm whitespace-nowrap">
                 <Sparkles className="w-2.5 h-2.5" />
-                {isRTL ? 'المتوفر حالياً' : 'Featured'}
+                {isRTL ? 'الأكثر مبيعاً' : 'Best Seller'}
               </span>
             )}
 
@@ -532,7 +533,7 @@ export const CourseFormatGrid = ({
                     className={`flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl text-[10px] font-extrabold transition-all cursor-pointer ${style.ctaClass}`}
                   >
                     <span className="truncate">
-                      {option.key === 'questionBank'
+                      {isStandaloneQB
                         ? isRTL
                           ? 'عرض البنك'
                           : 'View Bank'

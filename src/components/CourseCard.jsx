@@ -25,6 +25,7 @@ import { CourseFormatGrid, getCourseFormatOptions, FORMAT_STYLE } from './Course
 import api from '../services/new-api';
 import RichTextDisplay from './RichTextDisplay/RichTextDisplay';
 import TabbyPromo from './TabbyPromo';
+import TamaraWidget from './TamaraWidget';
 
 const CourseCard = ({ course, className = '' }) => {
     const { t, i18n } = useTranslation();
@@ -411,7 +412,7 @@ const CourseCard = ({ course, className = '' }) => {
                         const baseUrl = opt.url || `/course/${course._id}`;
                         if (/^https?:\/\//i.test(baseUrl)) {
                             window.open(baseUrl, '_blank', 'noopener,noreferrer');
-                        } else if (opt.key === 'questionBank') {
+                        } else if (opt.key === 'questionBank' && opt.questionBankId) {
                             navigate(baseUrl);
                         } else {
                             const separator = baseUrl.includes('?') ? '&' : '?';
@@ -421,15 +422,20 @@ const CourseCard = ({ course, className = '' }) => {
                     isRTL={isRTL}
                 />
 
-                {/* Tabby installment snippet (updates dynamically with selected format card) */}
+                {/* Tabby & Tamara installment snippets (update dynamically with selected format card) */}
                 {activePrice > 0 && (
-                    <div className="mt-auto pt-2.5 border-t border-slate-100/80" onClick={(e) => e.stopPropagation()}>
+                    <div className="mt-auto pt-2.5 border-t border-slate-100/80 space-y-2" onClick={(e) => e.stopPropagation()}>
                         <TabbyPromo
                             price={activePrice}
                             currency="SAR"
                             source="product"
                             lang={isRTL ? 'ar' : 'en'}
                             customId={`tabby-promo-card-${course._id}-${activeFormat?.key || 'primary'}`}
+                        />
+                        <TamaraWidget
+                            price={activePrice}
+                            type="tamara-summary"
+                            inlineType="2"
                         />
                     </div>
                 )}

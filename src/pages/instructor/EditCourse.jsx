@@ -72,10 +72,12 @@ const EditCourse = () => {
         price: '',
         originalPrice: '',
         linkedCourses: {
-            recorded: { course: '', price: '', url: '' },
-            live: { course: '', price: '', url: '' },
-            onsite: { course: '', price: '', url: '' },
+            recorded: { course: '', price: '', originalPrice: '', url: '' },
+            live: { course: '', price: '', originalPrice: '', url: '' },
+            onsite: { course: '', price: '', originalPrice: '', url: '' },
+            questionBank: { price: '', originalPrice: '', url: '' },
         },
+        linkedQuestionBank: null,
         
         // Advanced Info (Step 2)
         thumbnail: null,
@@ -267,10 +269,13 @@ const EditCourse = () => {
                 price: response.price !== undefined ? response.price : '',
                 originalPrice: response.originalPrice || '',
                 linkedCourses: response.linkedCourses || {
-                    recorded: { course: '', price: '', url: '' },
-                    live: { course: '', price: '', url: '' },
-                    onsite: { course: '', price: '', url: '' },
+                    recorded: { course: '', price: '', originalPrice: '', url: '' },
+                    live: { course: '', price: '', originalPrice: '', url: '' },
+                    onsite: { course: '', price: '', originalPrice: '', url: '' },
+                    questionBank: { price: '', originalPrice: '', url: '' },
                 },
+                linkedQuestionBank: response.linkedQuestionBank || null,
+                _id: response._id,
                 
                 // Advanced Info (Step 2)
                 thumbnail: response.thumbnail || null,

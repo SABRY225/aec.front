@@ -31,6 +31,7 @@ import api from '../../services/new-api';
 import CourseTypeFilter from '../common/CourseTypeFilter';
 import CourseFormatChips from '../CourseFormatChips';
 import TabbyPromo from '../TabbyPromo';
+import TamaraWidget from '../TamaraWidget';
 
 const FeaturedCourses = () => {
     const { t, i18n } = useTranslation();
@@ -550,15 +551,20 @@ const FeaturedCourses = () => {
                                             className="mb-4"
                                         />
 
-                                        {/* Tabby Installment Snippet for Single Featured Hero Card */}
-                                        {user && coursePrice > 0 && (
-                                            <div className="pt-3 border-t border-slate-100/80" onClick={(e) => e.stopPropagation()}>
+                                        {/* Tabby & Tamara Installment Snippets for Single Featured Hero Card */}
+                                        {coursePrice > 0 && (
+                                            <div className="pt-3 border-t border-slate-100/80 space-y-2" onClick={(e) => e.stopPropagation()}>
                                                 <TabbyPromo
                                                     price={coursePrice}
                                                     currency="SAR"
                                                     source="product"
                                                     lang={isArabic ? 'ar' : 'en'}
                                                     customId={`tabby-promo-featured-single-${course._id}`}
+                                                />
+                                                <TamaraWidget
+                                                    price={coursePrice}
+                                                    type="tamara-summary"
+                                                    inlineType="2"
                                                 />
                                             </div>
                                         )}
@@ -848,15 +854,20 @@ const FeaturedCourses = () => {
                                                             </div>
                                                         </div>
 
-                                                        {/* Tabby Installment Snippet for Carousel Course Cards */}
+                                                        {/* Tabby & Tamara Installment Snippets for Carousel Course Cards */}
                                                         {coursePrice > 0 && (
-                                                            <div className="mt-2.5 pt-2 border-t border-slate-100/80" onClick={(e) => e.stopPropagation()}>
+                                                            <div className="mt-2.5 pt-2 border-t border-slate-100/80 space-y-2" onClick={(e) => e.stopPropagation()}>
                                                                 <TabbyPromo 
                                                                     price={coursePrice}
                                                                     currency="SAR"
                                                                     source="product"
                                                                     lang={isArabic ? 'ar' : 'en'}
                                                                     customId={`tabby-promo-featured-${course._id}`}
+                                                                />
+                                                                <TamaraWidget
+                                                                    price={coursePrice}
+                                                                    type="tamara-summary"
+                                                                    inlineType="2"
                                                                 />
                                                             </div>
                                                         )}

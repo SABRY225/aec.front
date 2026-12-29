@@ -1126,11 +1126,12 @@ const BasicInfoStep = ({ courseData, handleChange, onNext = null }) => {
                         showPreview={false}
                     />
                 </div>
-                {/* Linked Courses / Other Delivery Formats (Recorded / Online / Offline) */}
+                {/* Linked Courses / Other Delivery Formats (Recorded / Online / Offline / Question Bank) */}
                 <LinkedCoursesEditor
                     currentCourseId={courseData._id || courseData.id}
                     currentCourseType={courseData.courseType}
                     value={courseData.linkedCourses}
+                    linkedQuestionBank={courseData.linkedQuestionBank || null}
                     onChange={(nextLinked) => handleChange('linkedCourses', nextLinked)}
                     isRTL={isRTL}
                 />

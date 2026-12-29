@@ -31,6 +31,7 @@ import api from '../../services/new-api';
 import CourseTypeFilter from '../common/CourseTypeFilter';
 import CourseFormatChips from '../CourseFormatChips';
 import TabbyPromo from '../TabbyPromo';
+import TamaraWidget from '../TamaraWidget';
 
 const TopRunningCourses = () => {
     const { t, i18n } = useTranslation();
@@ -596,15 +597,20 @@ const TopRunningCourses = () => {
                                                 </div>
                                             </div>
 
-                                            {/* Tabby Installment Snippet */}
+                                            {/* Tabby & Tamara Installment Snippets */}
                                             {coursePrice > 0 && (
-                                                <div className="mt-2.5 pt-2 border-t border-slate-100/80" onClick={(e) => e.stopPropagation()}>
+                                                <div className="mt-2.5 pt-2 border-t border-slate-100/80 space-y-2" onClick={(e) => e.stopPropagation()}>
                                                     <TabbyPromo 
                                                         price={coursePrice}
                                                         currency="SAR"
                                                         source="product"
                                                         lang={isArabic ? 'ar' : 'en'}
                                                         customId={`tabby-promo-top-${course._id}`}
+                                                    />
+                                                    <TamaraWidget
+                                                        price={coursePrice}
+                                                        type="tamara-summary"
+                                                        inlineType="2"
                                                     />
                                                 </div>
                                             )}
